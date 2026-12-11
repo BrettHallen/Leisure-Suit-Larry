@@ -18,19 +18,34 @@ else()
 endif()
 
 # The core has no SDL in it: files, resources, pictures, views, display drivers
-# and (later) the interpreter.
+# and the interpreter.
 add_library(lslcore STATIC
   src/core/files.c
   src/core/resource.c
   src/core/drvtab.c
   src/core/picture.c
   src/core/view.c
-  src/core/display.c)
+  src/core/display.c
+  src/core/agi.c
+  src/core/logic.c
+  src/core/cmds.c
+  src/core/objs.c
+  src/core/text.c
+  src/core/sound.c
+  src/core/font.c
+  src/core/render.c
+  src/core/herc.c
+  src/core/save.c)
 target_include_directories(lslcore PUBLIC src/core)
+if(UNIX AND NOT APPLE)
+  target_link_libraries(lslcore PUBLIC m)   # cos/sin for the composite colours
+endif()
 
 # Headless tools (no SDL), used by the checks in test/.
 add_executable(lslshot tools/lslshot.c)
 target_link_libraries(lslshot lslcore)
+add_executable(lslrun tools/lslrun.c)
+target_link_libraries(lslrun lslcore)
 
 option(LSL_BUILD_GAME "Build the SDL3 game (turn off to build only the headless tools)" ON)
 if(LSL_BUILD_GAME)

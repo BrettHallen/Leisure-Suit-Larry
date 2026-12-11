@@ -1,9 +1,19 @@
-/* main.c - Leisure Suit Larry 1 desktop remake, first milestone: a viewer.
+/* main.c - Leisure Suit Larry 1 desktop remake.
  *
- * Shows the pictures and views from the owner's own game files in each of
- * the original display modes. The interpreter comes next (see PLAN.md).
+ *   lsl1 [GAME_FOLDER]            play the game (step 3: EGA, fallback font)
+ *   lsl1 --viewer [GAME_FOLDER]   the picture and view viewer from step 1
  *
- * Keys:  Left/Right  previous/next picture (or view)
+ * The game runs the interpreter in src/core. It calls back here whenever
+ * the original would wait for its 60 Hz timer: that is where the window is
+ * drawn, keys are read and time passes (game_wait).
+ *
+ * Game keys: everything goes to the game as the PC's BIOS would give it,
+ * except Alt+Enter (full screen) and F11 (square pixels). Remake addition:
+ * in the age quiz, X gives the right answer (quiz_cheat=0 in settings.txt
+ * turns that off).
+ *
+ * Viewer keys:
+ *        Left/Right  previous/next picture (or view)
  *        Tab         pictures <-> views
  *        Up/Down     previous/next loop (views)
  *        P           visual <-> priority screen
@@ -26,11 +36,19 @@
 #include "../core/view.h"
 #include "../core/display.h"
 #include "../core/files.h"
+#include "../core/agi.h"
+#include "../core/font.h"
+#include "../core/render.h"
+#include "../core/save.h"
+#include "../core/cmds.h"
 
 typedef struct {
     char game_dir[4096];
+    char font[4096];                    /* an 8x8 ROM font file; empty = look for one */
     int mode;
     int square;
+    int quiz_cheat;                     /* X answers an age-quiz question (default on) */
+    char saves[4096];                   /* drive C: of the save screens; empty = pref path/saves */
 } settings;
 
 static settings cfg;
@@ -51,6 +69,8 @@ static SDL_Renderer *ren;
 static SDL_Texture *tex;
 static SDL_AtomicInt folder_chosen;
 static char chosen_dir[4096];
+static int app_quit;
+static uint8_t font[256][8];
 
 /* ---- settings ------------------------------------------------------- */
 
@@ -60,6 +80,7 @@ static void settings_load(void)
     size_t len;
     char *txt, *line;
     cfg.mode = DM_EGA;
+    cfg.quiz_cheat = 1;
     if (!pref)
         return;
     SDL_snprintf(settings_path, sizeof settings_path, "%ssettings.txt", pref);
@@ -70,8 +91,14 @@ static void settings_load(void)
     for (line = strtok(txt, "\r\n"); line; line = strtok(NULL, "\r\n")) {
         if (!strncmp(line, "game=", 5))
             SDL_strlcpy(cfg.game_dir, line + 5, sizeof cfg.game_dir);
+        else if (!strncmp(line, "font=", 5))
+            SDL_strlcpy(cfg.font, line + 5, sizeof cfg.font);
         else if (!strncmp(line, "mode=", 5))
             cfg.mode = atoi(line + 5) % DM_COUNT;
+        else if (!strncmp(line, "quiz_cheat=", 11))
+            cfg.quiz_cheat = atoi(line + 11) != 0;
+        else if (!strncmp(line, "saves=", 6))
+            SDL_strlcpy(cfg.saves, line + 6, sizeof cfg.saves);
         else if (!strncmp(line, "square=", 7))
             cfg.square = atoi(line + 7) != 0;
     }
@@ -80,23 +107,66 @@ static void settings_load(void)
 
 static void settings_save(void)
 {
-    char txt[4200];
+    char txt[12600];
     if (!settings_path[0])
         return;
-    SDL_snprintf(txt, sizeof txt, "game=%s\nmode=%d\nsquare=%d\n", cfg.game_dir, cfg.mode, cfg.square);
+    SDL_snprintf(txt, sizeof txt, "game=%s\nfont=%s\nmode=%d\nsquare=%d\nquiz_cheat=%d\nsaves=%s\n", cfg.game_dir,
+                 cfg.font, cfg.mode, cfg.square, cfg.quiz_cheat, cfg.saves);
     file_write(settings_path, txt, strlen(txt));
 }
 
 /* ---- game folder ---------------------------------------------------- */
 
+/* The files the remake reads from the game folder. */
+static const char *const GAME_FILES[] = {
+    "LOGDIR", "PICDIR", "VIEWDIR", "SNDDIR", "VOL.0", "VOL.1", "VOL.2",
+    "OBJECT", "WORDS.TOK", "AGIDATA.OVL", "HGC_FONT", NULL
+};
+
+/* Keep a copy of the game's files (and the ROM font) in the remake's own
+ * folder (SDL's pref path, e.g. ~/Library/Application Support/...) and play
+ * from that. macOS asks before an app reads ~/Documents, and asks again
+ * after every rebuild, so this way it asks at most once, when the copy is
+ * made. Returns 1 and the copy's folder in out, or 0 (then use src). */
+static int private_copy(const char *src, char *out, size_t outlen)
+{
+    char *pref = SDL_GetPrefPath("BrettHallen", "LSL1Remake");
+    char path[4200];
+    int ok = 1;
+    if (!pref)
+        return 0;
+    SDL_snprintf(out, outlen, "%sgame", pref);
+    SDL_free(pref);
+    if (!strcmp(src, out))
+        return 1;                       /* already playing from the copy */
+    if (!SDL_CreateDirectory(out))
+        return 0;
+    for (int i = 0; GAME_FILES[i] && ok; i++) {
+        size_t len;
+        uint8_t *d = file_read_ci(src, GAME_FILES[i], &len);
+        if (!d)
+            continue;                   /* game_open says if a needed one is missing */
+        SDL_snprintf(path, sizeof path, "%s/%s", out, GAME_FILES[i]);
+        ok = file_write(path, d, len) == 0;
+        free(d);
+    }
+    if (ok && font_find(font, src)) {   /* the ROM font, if there is one near the game */
+        SDL_snprintf(path, sizeof path, "%s/ibm-ega__8x8.bin", out);
+        ok = file_write(path, font, sizeof font) == 0;
+    }
+    return ok;
+}
+
 static int try_game(const char *dir)
 {
-    char found[4096], err[256];
+    char found[4096], copy[4096], err[256];
     if (game_find(dir, found, sizeof found) != 0)
         return 0;
     if (have_game)
         game_close(&game);
     have_game = 0;
+    if (private_copy(found, copy, sizeof copy))
+        SDL_strlcpy(found, copy, sizeof found);
     if (game_open(&game, found, err, sizeof err) || drv_tables_load(&tables, &game, err, sizeof err)) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Leisure Suit Larry", err, win);
         return 0;
@@ -169,6 +239,7 @@ static void redraw(void)
             SDL_snprintf(status, sizeof status, "View %d is not in this game", view_no);
         }
     }
+    screen_composite_filter(&scr);
     SDL_SetWindowTitle(win, status);
 }
 
@@ -192,7 +263,7 @@ static void present(void)
         for (y = 0; y < scr.h; y++) {
             uint32_t *row = (uint32_t *)((uint8_t *)pixels + y * pitch);
             for (x = 0; x < scr.w; x++)
-                row[x] = scr.palette[scr.pix[y * scr.w + x] & 15];
+                row[x] = scr.palette[scr.pix[y * scr.w + x]];
         }
         SDL_UnlockTexture(tex);
     }
@@ -248,9 +319,252 @@ static void key(SDL_Keycode k, SDL_Keymod mod)
     redraw();
 }
 
+/* ---- the game ------------------------------------------------------ */
+
+static uint16_t bios_keys[16];          /* the BIOS keyboard buffer: 15 keys */
+static int nbios;
+static int skip_text;                   /* the key went in as a BIOS code already */
+static Uint64 next_tick;                /* when the next 60 Hz timer tick is due (ns) */
+
+static void bios_push(uint16_t k)
+{
+    if (nbios < 15)
+        bios_keys[nbios++] = k;         /* a full buffer beeps and drops the key */
+}
+
+/* PC/XT scan codes of the letter keys, for Alt and Ctrl combinations. */
+static const uint8_t letter_scan[26] = {
+    0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
+    0x31, 0x18, 0x19, 0x10, 0x13, 0x1F, 0x14, 0x16, 0x2F, 0x11, 0x2D, 0x15, 0x2C
+};
+
+/* The BIOS word (scan code << 8 | ASCII) for a key that isn't plain text,
+ * or 0. Plain characters come from SDL's text events. */
+static uint16_t bios_word(const SDL_KeyboardEvent *k)
+{
+    int alt = (k->mod & SDL_KMOD_ALT) != 0, ctrl = (k->mod & SDL_KMOD_CTRL) != 0;
+    int numlock = (k->mod & SDL_KMOD_NUM) != 0;
+    switch (k->scancode) {
+    case SDL_SCANCODE_UP: return 0x4800;
+    case SDL_SCANCODE_DOWN: return 0x5000;
+    case SDL_SCANCODE_LEFT: return 0x4B00;
+    case SDL_SCANCODE_RIGHT: return 0x4D00;
+    case SDL_SCANCODE_HOME: return 0x4700;
+    case SDL_SCANCODE_END: return 0x4F00;
+    case SDL_SCANCODE_PAGEUP: return 0x4900;
+    case SDL_SCANCODE_PAGEDOWN: return 0x5100;
+    case SDL_SCANCODE_INSERT: return 0x5200;
+    case SDL_SCANCODE_DELETE: return 0x5300;
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER: return 0x1C0D;
+    case SDL_SCANCODE_ESCAPE: return 0x011B;
+    case SDL_SCANCODE_BACKSPACE: return 0x0E08;
+    case SDL_SCANCODE_TAB: return 0x0F09;
+    default: break;
+    }
+    if (k->scancode >= SDL_SCANCODE_F1 && k->scancode <= SDL_SCANCODE_F10)
+        return (uint16_t)((0x3B + (k->scancode - SDL_SCANCODE_F1)) << 8);
+    /* The number pad with Num Lock off moves, as on the PC (5 = stop). */
+    if (!numlock && k->scancode >= SDL_SCANCODE_KP_1 && k->scancode <= SDL_SCANCODE_KP_9) {
+        static const uint16_t pad[9] = { 0x4F00, 0x5000, 0x5100, 0x4B00, 0x4C00, 0x4D00,
+                                         0x4700, 0x4800, 0x4900 };
+        return pad[k->scancode - SDL_SCANCODE_KP_1];
+    }
+    if (k->scancode >= SDL_SCANCODE_A && k->scancode <= SDL_SCANCODE_Z) {
+        int i = k->scancode - SDL_SCANCODE_A;
+        if (alt) return (uint16_t)(letter_scan[i] << 8);
+        if (ctrl) return (uint16_t)((letter_scan[i] << 8) | (i + 1));
+    }
+    return 0;
+}
+
+/* The display the game should switch to (v26), and the order Alt+G
+ * steps through: EGA, CGA RGB, CGA composite, Hercules. */
+static int want_display = 3;
+
+static int next_display(int d)
+{
+    return d == 3 ? 1 : d == 1 ? 0 : d == 0 ? 2 : 3;
+}
+
+static display_mode display_to_mode(int d)
+{
+    return d == 0 ? DM_CGA_COMP : d == 1 ? DM_CGA_RGB : d == 2 ? DM_HERCULES : DM_EGA;
+}
+
+static int mode_to_display(int m)
+{
+    return m == DM_CGA_COMP ? 0 : m == DM_CGA_RGB ? 1 : m == DM_HERCULES ? 2 : 3;
+}
+
+static void set_game_title(int display)
+{
+    static const char *const names[4] = { "CGA composite", "CGA RGB", "Hercules", "EGA" };
+    char title[160];
+    SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - %s",
+                 names[display & 3]);
+    SDL_SetWindowTitle(win, title);
+}
+
+static void game_events(void)
+{
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        switch (e.type) {
+        case SDL_EVENT_QUIT:
+            app_quit = 1;
+            G.quit = 1;
+            break;
+        case SDL_EVENT_KEY_DOWN: {
+            skip_text = 0;
+            if (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) {
+                SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
+                skip_text = 1;
+                break;
+            }
+            if (e.key.scancode == SDL_SCANCODE_F11) {
+                cfg.square = !cfg.square;
+                settings_save();
+                break;
+            }
+            /* Remake addition: Alt+G (Option+G) steps to the next display
+             * (EGA, CGA RGB, CGA composite, Hercules).
+             * The game itself doesn't use Alt+G. It takes effect before the
+             * next cycle (see play_game). */
+            if (e.key.key == SDLK_G && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL)) {
+                want_display = next_display(want_display);
+                if (want_display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
+                    want_display = next_display(want_display);     /* no Hercules letters */
+                skip_text = 1;
+                break;
+            }
+            uint16_t w = bios_word(&e.key);
+            if (w) {
+                bios_push(w);
+                skip_text = 1;
+            }
+            break;
+        }
+        case SDL_EVENT_TEXT_INPUT:
+            if (skip_text) {
+                skip_text = 0;
+                break;
+            }
+            for (const unsigned char *t = (const unsigned char *)e.text.text; *t; t++)
+                if (*t >= 32 && *t < 127)
+                    bios_push(*t);      /* non-ASCII (UTF-8) characters aren't on a PC keyboard */
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+static int h_key_ready(void *ud) { (void)ud; return nbios > 0; }
+
+static int h_key_read(void *ud)
+{
+    (void)ud;
+    if (!nbios) return 0;
+    int k = bios_keys[0];
+    memmove(bios_keys, bios_keys + 1, (size_t)--nbios * sizeof bios_keys[0]);
+    return k;
+}
+
+static uint16_t h_bios_ticks(void *ud)
+{
+    (void)ud;
+    return (uint16_t)(SDL_GetTicks() * 182 / 10000);   /* 18.2 ticks a second */
+}
+
+/* The original waits for its timer here; so do we, drawing the screen and
+ * reading keys while we wait. One call = one 60 Hz tick. The game's time
+ * follows the clock, not the drawing: if drawing or the window system made
+ * us late (a slow present, a window drag), we skip drawing until we have
+ * caught up, so the game doesn't slow down. */
+static void game_wait(void *ud, int busy)
+{
+    const Uint64 period = 1000000000 / 60;
+    (void)ud; (void)busy;
+    game_events();
+    Uint64 now = SDL_GetTicksNS();
+    if (!next_tick || now > next_tick + 250000000)  /* first time, or far behind: start again */
+        next_tick = now;
+    if (now < next_tick + period) {                  /* on time: show the screen */
+        render_game(&scr, (const uint8_t (*)[8])font);
+        present();
+        now = SDL_GetTicksNS();
+    }
+    next_tick += period;
+    if (next_tick > now)
+        SDL_DelayPrecise(next_tick - now);
+    agi_tick60();
+}
+
+static void run_game(void)
+{
+    char err[256];
+    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, game_wait, NULL, NULL, NULL };
+
+    /* The PC's ROM font: the file in settings, else one near the game
+     * folder, else the stand-in. */
+    if (!(cfg.font[0] && font_load(font, cfg.font)) && !font_find(font, game.dir))
+        font_fallback(font);
+    SDL_SetRenderVSync(ren, 0);         /* game_wait keeps the time */
+    /* The display the game starts with (v26), picked with M in the viewer,
+     * Alt+G in the game or mode= in the settings. Hercules needs HGC_FONT
+     * from the game folder; without it the game plays as EGA. */
+    int display = mode_to_display(cfg.mode);
+    if (display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
+        display = 3;
+    want_display = display;
+    set_game_title(display);
+    SDL_StartTextInput(win);
+    /* Saved games: the folder that stands for the original's drive C:
+     * (the save screens start in its "sierra" folder). */
+    if (cfg.saves[0]) {
+        save_set_folder(cfg.saves);
+    } else {
+        char *pref = SDL_GetPrefPath("BrettHallen", "LSL1Remake");
+        char dir[4200];
+        SDL_snprintf(dir, sizeof dir, "%ssaves", pref ? pref : "");
+        SDL_free(pref);
+        save_set_folder(dir);
+    }
+    if (!agi_init(&game, &host, display, err, sizeof err)) {
+        fprintf(stderr, "lsl1: %s\n", err);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Leisure Suit Larry", err, win);
+        return;
+    }
+    G.quiz_cheat = cfg.quiz_cheat;
+    while (!G.quit && !G.error[0]) {
+        if (want_display != G.display_type && !G.text_mode) {
+            game_set_display(want_display);
+            want_display = G.display_type;      /* (stays put if HGC_FONT is missing) */
+            cfg.mode = display_to_mode(G.display_type);
+            settings_save();
+            set_game_title(G.display_type);
+        }
+        agi_cycle();
+    }
+    if (G.error[0] && !app_quit) {
+        char msg[400];
+        fprintf(stderr, "lsl1: stopped: %s\n", G.error);
+        SDL_snprintf(msg, sizeof msg, "The remake can't go on from here yet: %s.\n\n"
+                     "(This part of the interpreter is still to be written.)", G.error);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Leisure Suit Larry", msg, win);
+    }
+}
+
 int main(int argc, char **argv)
 {
-    int running = 1;
+    int running = 1, viewer = 0;
+    const char *dir_arg = NULL;
+
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--viewer")) viewer = 1;
+        else dir_arg = argv[i];
+    }
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
@@ -264,13 +578,39 @@ int main(int argc, char **argv)
     SDL_SetRenderVSync(ren, 1);
 
     /* The game folder: the command line, then the saved one, then ask. */
-    if (!(argc > 1 && try_game(argv[1])) && !(cfg.game_dir[0] && try_game(cfg.game_dir))) {
+    if (!(dir_arg && try_game(dir_arg)) && !(cfg.game_dir[0] && try_game(cfg.game_dir))) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Leisure Suit Larry",
                                  "Please choose the folder that holds your copy of "
                                  "Leisure Suit Larry in the Land of the Lounge Lizards (1987).", win);
         ask_for_folder();
     }
-    redraw();
+    if (!viewer) {
+        /* Wait for a game folder, then play. */
+        while (!have_game && !app_quit) {
+            SDL_Event e;
+            int chosen = SDL_GetAtomicInt(&folder_chosen);
+            if (chosen == 2) break;
+            if (chosen) {
+                SDL_SetAtomicInt(&folder_chosen, 0);
+                if (!try_game(chosen_dir)) {
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Leisure Suit Larry",
+                                             "That folder doesn't hold the game files (LOGDIR, VOL.0, AGIDATA.OVL...). "
+                                             "Please try again.", win);
+                    ask_for_folder();
+                }
+            }
+            while (SDL_PollEvent(&e))
+                if (e.type == SDL_EVENT_QUIT) app_quit = 1;
+            screen_init(&scr, DM_EGA);
+            present();
+            SDL_Delay(15);
+        }
+        if (have_game && !app_quit)
+            run_game();
+        running = 0;
+    } else {
+        redraw();
+    }
 
     while (running) {
         SDL_Event e;

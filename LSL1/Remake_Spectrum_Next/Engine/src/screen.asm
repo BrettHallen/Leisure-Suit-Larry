@@ -116,7 +116,7 @@ fr_row:
 
 fr_colour:  db 0
 
-; ------------------------------------------------------------------ letters (8x8, the ROM's)
+; ------------------------------------------------------------------ letters (8x8: the IBM font's, or the Next ROM's)
 
 ; the text at HL (0 ends it) from column (tx_x), row (tx_y), in (tx_fg) on (tx_bg)
 print:
@@ -129,15 +129,14 @@ print:
             inc hl
             jp print
 
-; letter A at (tx_x, tx_y); tx_x moves on 8. tx_x must be a multiple of 8.
+; letter A (0-127) at (tx_x, tx_y); tx_x moves on 8 (a multiple of 8).
 draw_char:
-            sub 32
+            ld de, font
             ld l, a
             ld h, 0
             add hl, hl
             add hl, hl
             add hl, hl
-            ld de, font
             add hl, de
             ld (dc_glyph), hl
             ld hl, (tx_x)
@@ -206,6 +205,14 @@ print_at:
             ld (tx_y), a
             ex de, hl
             jp print
+
+; letters 24-27 as the IBM font has them: arrows up, down, right, left
+; (for when the Next's ROM letters stand in: it has none)
+arrows:
+            db %00000000, %00010000, %00111000, %01111100, %00010000, %00010000, %00010000, %00000000
+            db %00000000, %00010000, %00010000, %00010000, %01111100, %00111000, %00010000, %00000000
+            db %00000000, %00001000, %00001100, %01111110, %00001100, %00001000, %00000000, %00000000
+            db %00000000, %00010000, %00110000, %01111110, %00110000, %00010000, %00000000, %00000000
 
 tx_x:       dw 0
 tx_y:       db 0

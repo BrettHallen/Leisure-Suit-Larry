@@ -18,7 +18,10 @@
 * Step 0, a skeleton that builds, loads your game and checks it, is done.
 * Step 1, drawing the pictures, is done: all 43 come out byte for byte as
   the PC draws them (visual and priority screens), in 0.2-0.4 seconds each.
-  Step 2 is the views (the sprites).
+* Step 2, the views (the sprites), is done: all 1,121 cels of the 151
+  views come out byte for byte as `extract_graphics.py` draws them,
+  mirrored ones included, and the viewer animates them.
+  Step 3 is the interpreter core.
 * One display mode, EGA, and one sound, the Tandy version on the AY chip:
   the best of each for the Next.
 
@@ -97,9 +100,12 @@ Layer 2 at 320x256 stores the screen a column at a time (256 bytes per
 column, 32 columns per 8K page). That suits AGI well: each game pixel is two
 dot columns in the same page, and going down a column is just `inc l`.
 
-**Letters**: the PC used the IBM BIOS font, which isn't in the game files.
-Step 0 uses the Next ROM's font, as the Lemmings remake does. *(To check:
-whether AGI 2.917 draws its own letters or calls the BIOS.)*
+**Letters**: the PC used the IBM ROM font, which isn't in the game files.
+The Next uses the same letters: `lslconv` reads letters 0-127 of the IBM
+EGA ROM's 8x8 set from `Original_IBM/ibm-ega__8x8.bin` (Brett put it there
+and is happy for it to be in the repo for this project) into `RES.BIN`.
+Without it, the Next ROM's letters stand in. *(To check: whether AGI 2.917
+draws its own letters or calls the BIOS.)*
 
 ## 4. Memory and banking
 
@@ -167,7 +173,10 @@ As in Lemmings: decide how to verify before writing much code.
   all 43 pictures, byte for byte. LSL1's pictures never use the pen, so 32
   made-up pictures check the pen too: every size, circle and square, solid
   and splattered.
-* **Views**: the same, against `extract_graphics.py`'s cels.
+* **Views** (done): every cel of every loop of every view, against
+  `extract_graphics.py`'s cels, byte for byte. Drawing with priority (an
+  object hidden behind the scenery) comes with the animated objects in
+  step 4.
 * **Logic**: unit checks per command in the model first. Later, a headless
   run of the real AGI (on Unicorn, like `lemsim` in Lemmings) to compare
   variables, flags and object positions cycle by cycle.
@@ -179,7 +188,7 @@ As in Lemmings: decide how to verify before writing much code.
 |---|---|
 | 0 | **Done.** The Next sets up the screen, loads your game, checks it and lists what it found |
 | 1 | **Done.** The pictures: a viewer that draws all 43 room pictures (and their priority screens) from your files |
-| 2 | The views: animate every view's loops and cels |
+| 2 | **Done.** The views: animate every view's loops and cels |
 | 3 | The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
 | 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
 | 5 | The parser, inventory, menus, save and restore: the game is playable |

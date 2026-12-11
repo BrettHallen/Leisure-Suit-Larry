@@ -18,11 +18,12 @@ DOS and BIOS to keep them happy:
   * BIOS: video calls (int 10h; text is copied into a 40x25 text screen),
     keyboard (int 16h, fed through port 60h and int 9), equipment, and a
     clock that starts at 0, so every run is the same.
-  * Timer ticks are given only while the interpreter waits for its next
-    cycle, so each cycle gets exactly v10 twentieths of a second. Outside
-    the cycle loop (loading, message boxes) a tick comes every 10,000
-    instructions. Runs are repeatable, and fast (a few hundred cycles a
-    second).
+  * Time passes only while the interpreter waits: in its wait for the
+    next cycle (so each cycle gets exactly v10 twentieths of a second), and
+    in the loops that wait for a key (a message box, the line editor) when
+    no key has come yet. Loading and drawing take no
+    time at all, like an infinitely fast PC. Runs are repeatable, fast (a
+    few hundred cycles a second), and easy for the remake to match.
   * Video memory is plain RAM. The interpreter keeps its own 160x168
     picture buffer, which is what the remake is compared against.
 
@@ -32,7 +33,7 @@ interpreter, and what they mean, are in docs/interpreter.md.
 
 Python 3.8+, needs unicorn (pip install unicorn).
 """
-import argparse, json, os, struct, sys, tempfile
+import argparse, json, os, struct, sys, tempfile, time, zlib
 
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_INTR, UC_HOOK_INSN, UcError
 from unicorn.x86_const import *
@@ -52,12 +53,19 @@ BIOS_TICKS = 0x046C
 CODE_CYCLE_WAIT = 0x7EB1   # waits until the 1/20 s counter reaches v10 (once per cycle)
 CODE_WAIT_LOOP = 0x7EB6    # the loop inside it
 CODE_PUT_CHAR = 0x29F6     # prints one character at the BIOS cursor (char = first argument)
+# Loops that wait for a key: each calls the event reader again until a key
+# comes (AGI 4618h Enter/Esc after a message, 45D7h any key for the line
+# editor, 1D5Eh a message box with a time limit, 4529h any event, used by
+# the menu).
+CODE_WAIT_POLLS = (0x4620, 0x45DC, 0x1D71, 0x453E)
 DS_VARS = 0x0009           # v0..v255
 DS_FLAGS = 0x0109          # f0..f255, 32 bytes, bit 7 of byte 0 = f0
 DS_TICKS = 0x177A          # 1/20 s counter the cycle wait compares with v10
 DS_PICBUF_SEG = 0x1365     # segment of the 160x168 picture buffer (colour low nibble, priority high)
 DS_OBJ_FIRST = 0x0963      # pointer to the first animated object
 DS_OBJ_END = 0x0965        # pointer just past the last one
+DS_CLOCK = 0x0129          # dword: 1/20 s ticks since the start
+DS_CLOCK_FRAC = 0x177C     # 1/20 s ticks towards the next second
 OBJ_SIZE = 0x2B            # bytes per animated object
 
 # Scan code -> (ascii) for the keys a script can press.
@@ -71,6 +79,8 @@ NAMED = {'enter': (0x1C, 13), 'esc': (0x01, 27), 'space': (0x39, 32), 'bs': (0x0
          'home': (0x47, 0), 'end': (0x4F, 0), 'pgup': (0x49, 0), 'pgdn': (0x51, 0), 'center': (0x4C, 0)}
 for i in range(10):
     NAMED['f%d' % (i + 1)] = (0x3B + i, 0)
+for ch in 'abcdefghijklmnopqrstuvwxyz':
+    NAMED['alt-' + ch] = (SCAN[ch], 0)
 
 
 class Halt(Exception):
@@ -113,6 +123,11 @@ class AgiSim:
         self.cycles = 0
         self.at_cycle = None       # called with self at the start of every cycle
         self._stop_reason = None
+        self.events = []           # keys and BIOS time reads since the last state() (for lockstep)
+        self._poll_resume = None   # wait loop we just gave a tick at
+        self._need_tick = False    # this cycle hasn't had its timer tick yet
+        self._busy_irq = False
+        self._last_busy = 0
 
         # Interrupt vectors -> stubs that trap back into Python.
         for n in range(256):
@@ -240,6 +255,21 @@ class AgiSim:
         self.uc.hook_add(UC_HOOK_CODE, self._cycle_start, None, a + CODE_CYCLE_WAIT, a + CODE_CYCLE_WAIT)
         self.uc.hook_add(UC_HOOK_CODE, self._wait_loop, None, a + CODE_WAIT_LOOP, a + CODE_WAIT_LOOP)
         self.uc.hook_add(UC_HOOK_CODE, self._put_char, None, a + CODE_PUT_CHAR, a + CODE_PUT_CHAR)
+        for site in CODE_WAIT_POLLS:
+            self.uc.hook_add(UC_HOOK_CODE, self._wait_poll, None, a + site, a + site)
+
+    def _wait_poll(self, uc, addr, size, _):
+        # A loop waiting for a key is about to look again, and no event is
+        # there: time passes (a tick, or the next key).
+        if self._poll_resume == addr:
+            self._poll_resume = None
+            return
+        ds = self.reg(UC_X86_REG_DS) * 16
+        if self.mem(ds + 0x1202, 2) != self.mem(ds + 0x1204, 2):
+            return
+        self._poll_resume = addr
+        self._stop_reason = 'poll'
+        uc.emu_stop()
 
     def _cycle_start(self, uc, addr, size, _):
         if self._resume_at == addr:          # restarting where we stopped
@@ -248,6 +278,7 @@ class AgiSim:
         if self.data_seg is None:
             self.data_seg = self.reg(UC_X86_REG_DS)
         self.cycles += 1
+        self._need_tick = True
         if self.at_cycle:
             self.at_cycle(self)
         if self.cycles >= self.stop_at_cycle:
@@ -257,7 +288,10 @@ class AgiSim:
 
     def _wait_loop(self, uc, addr, size, _):
         # Not enough 1/20 s ticks yet for this cycle: give the timer a tick.
-        if struct.unpack('<H', self.mem(self.data_seg * 16 + DS_TICKS, 2))[0] < self.var(10):
+        # Every cycle gets at least one 60 Hz tick, even at speed 0, or keys
+        # (which the timer takes from the BIOS) would never come in.
+        if self._need_tick or struct.unpack('<H', self.mem(self.data_seg * 16 + DS_TICKS, 2))[0] < self.var(10):
+            self._need_tick = False
             self._stop_reason = 'tick'
             uc.emu_stop()
 
@@ -307,7 +341,11 @@ class AgiSim:
 
     def state(self):
         """One cycle's state as a dict (hex strings for the byte blocks)."""
+        ds = self.data_seg * 16
+        clock = struct.unpack('<IH', self.mem(ds + DS_CLOCK, 4) + self.mem(ds + DS_CLOCK_FRAC, 2))
+        ev, self.events = self.events, []
         return {'cycle': self.cycles, 'ticks': self.ticks, 'room': self.var(0),
+                'clock': list(clock), 'events': ev, 'pic_crc': zlib.crc32(self.picture_buffer()),
                 'vars': self.vars().hex(), 'flags': self.flags().hex(), 'objects': self.objects().hex()}
 
     def play(self, script, log=None):
@@ -372,7 +410,9 @@ class AgiSim:
     def int_09(self):
         # BIOS keyboard handler: put the key in the buffer the int 16h code reads.
         if self._last_ascii is not None:
-            self.keys.append((self._last_scan << 8) | self._last_ascii)
+            k = (self._last_scan << 8) | self._last_ascii
+            self.keys.append(k)
+            self.events.append(['key', k, self._last_busy, self.ticks])
             self._last_ascii = None
 
     def int_11(self):
@@ -438,6 +478,7 @@ class AgiSim:
         if ah == 0x00:
             t = struct.unpack('<I', self.mem(BIOS_TICKS, 4))[0]
             self.set(UC_X86_REG_CX, t >> 16); self.set(UC_X86_REG_DX, t); self.set(UC_X86_REG_AX, 0)
+            self.events.append(['time', t & 0xFFFF])
         else:
             self._unknown('int 1Ah ah=%02X' % ah)
 
@@ -555,6 +596,23 @@ class AgiSim:
             self.uc.mem_write(self.lin(ds, self.reg(UC_X86_REG_SI)), b'SIERRA\0')
         elif ah == 0x3B:
             pass
+        elif ah == 0x4E:
+            # Find first: the save screens use it (attribute 10h) to check a
+            # directory exists. The disk is pretend: C:\ and its SIERRA
+            # folder (the current one, see 47h) exist, and any folder made
+            # inside the save folder.
+            name = self.asciiz(ds, dx).replace('\\', '/').split(':')[-1].strip('/').lower()
+            parts = [x for x in name.split('/') if x]
+            if parts and parts[0] == 'sierra':
+                parts = parts[1:]
+            if not os.path.isdir(os.path.join(self.save_dir, *parts)):
+                self.set(UC_X86_REG_AX, 18); ok = False
+        elif ah == 0x57:
+            # File date and time (CX time, DX date, DOS format) from the host file.
+            f = self.files.get(self.reg(UC_X86_REG_BX))
+            t = time.localtime(os.path.getmtime(f.path) if f and os.path.exists(f.path) else 0)
+            self.set(UC_X86_REG_CX, (t.tm_hour << 11) | (t.tm_min << 5) | (t.tm_sec // 2))
+            self.set(UC_X86_REG_DX, ((max(t.tm_year, 1980) - 1980) << 9) | (t.tm_mon << 5) | t.tm_mday)
         elif ah == 0x1A:
             self.dta = (ds, dx)
         elif ah == 0x2F:
@@ -604,7 +662,8 @@ class AgiSim:
     # ---- ports ---------------------------------------------------------
     def _in(self, uc, port, size, _):
         if port == 0x3DA or port == 0x3BA:      # status: flip retrace bits
-            self.ports[port] = self.ports.get(port, 0) ^ 0x09
+            # (bit 7 is the Hercules vertical sync, which HGC_GRAF waits on)
+            self.ports[port] = self.ports.get(port, 0) ^ (0x89 if port == 0x3BA else 0x09)
             return self.ports[port]
         if port == 0x60:
             return self.ports.get(0x60, 0)
@@ -621,9 +680,11 @@ class AgiSim:
     def run(self, insns=None, cycles=None):
         """Run until `cycles` more interpreter cycles have started (or about
         `insns` instructions). Timer ticks are given only while the interpreter
-        waits for the next cycle, so one cycle always gets exactly v10 ticks of
-        1/20 s, whatever the speed of the emulated CPU. Keys queued with
-        press() go in one per cycle, through port 60h and int 9 like real ones."""
+        waits: for the next cycle (so one cycle always gets exactly v10 ticks
+        of 1/20 s), or for a key (a loop waiting for a key finds the event
+        queue empty). Keys queued with press() go in one per cycle, through port 60h
+        and int 9 like real ones; while it waits for a key, the next key comes
+        instead of a tick."""
         uc = self.uc
         if cycles is not None:
             self.stop_at_cycle = self.cycles + cycles
@@ -646,17 +707,18 @@ class AgiSim:
                 if self.pending_scans:
                     self._key_irq()
                 return
-            if self._stop_reason == 'tick' or self.code_seg is None or self.cycles == before:
-                # Waiting for the timer, or busy outside the cycle loop
-                # (loading, a message box waiting for a key): give one tick.
-                if self._stop_reason != 'tick' and self.code_seg is not None:
+            if self._stop_reason in ('tick', 'poll') or self.code_seg is None:
+                # Waiting for the timer, or for a key (or still loading).
+                if self._stop_reason == 'poll':
                     idle += 1
                     if idle > self.idle_limit and not self.pending_scans:
                         self.waiting = True
                         return
-                if self.reg(UC_X86_REG_EFLAGS) & 0x200:
-                    if self._stop_reason != 'tick' and self.pending_scans:
+                if self.reg(UC_X86_REG_EFLAGS) & 0x200 or self._stop_reason == 'poll':
+                    if self._stop_reason == 'poll' and self.pending_scans:
+                        self._busy_irq = True
                         self._key_irq()
+                        self._busy_irq = False
                     else:
                         self.ticks += 1
                         self.raise_int(8)
@@ -665,6 +727,7 @@ class AgiSim:
         scan, asc = self.pending_scans.pop(0)
         self.ports[0x60] = scan
         self._last_scan, self._last_ascii = scan, asc
+        self._last_busy = 1 if self._busy_irq else 0   # given while it waited for a key?
         self.raise_int(9)
 
 
@@ -710,12 +773,13 @@ def main():
     ap.add_argument('--keys', default='', help='key script, e.g. "{wait 100}{enter}{wait 50}30{enter}"')
     ap.add_argument('--cycles', type=int, default=100, help='cycles to run after the key script (default 100)')
     ap.add_argument('--dump', help='folder for state.jsonl (every cycle), picture.bin, screen.txt')
+    ap.add_argument('--save-dir', help='folder for saved games (default: a new temporary one)')
     ap.add_argument('-v', '--verbose', action='store_true', help='log file opens and DOS output')
     ap.add_argument('--selftest', action='store_true', help='check the emulator against known facts and stop')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest(a.game))
-    sim = AgiSim(a.game, args=a.args, verbose=a.verbose)
+    sim = AgiSim(a.game, args=a.args, save_dir=a.save_dir, verbose=a.verbose)
     log = None
     if a.dump:
         os.makedirs(a.dump, exist_ok=True)
@@ -730,12 +794,30 @@ def main():
         why = 'waiting for a key' if sim.waiting else 'done'
     except Halt as h:
         why = str(h)
+    if log and sim.data_seg:
+        # The end, in the middle of a cycle: its keys and timer ticks, for
+        # test/lockstep.py in the remake (not a whole cycle, so not compared).
+        log.write(json.dumps(dict(sim.state(), final=True, waiting=bool(sim.waiting))) + '\n')
     print('Stopped (%s) at cycle %d, room %d, %d timer ticks.' % (why, sim.cycles, sim.var(0) if sim.data_seg else -1, sim.ticks))
     print(sim.screen_text().rstrip('\n'))
     if a.dump and sim.data_seg:
         log.close()
         open(os.path.join(a.dump, 'picture.bin'), 'wb').write(sim.picture_buffer())
         open(os.path.join(a.dump, 'screen.txt'), 'w').write(sim.screen_text() + '\n')
+        # Video memory as the program left it: with -h the Hercules page the
+        # driver draws on (segment in DS:1367, 32 KB), else the CGA/EGA
+        # text-or-mode-4 area (B800:0000, 16 KB). Our BIOS doesn't draw text
+        # in graphics modes, but the Hercules driver draws its own (int 10h
+        # hook), so -h is complete.
+        if '-h' in a.args.split():
+            seg = struct.unpack('<H', sim.mem(sim.data_seg * 16 + 0x1367, 2))[0]
+            vram = sim.mem(seg * 16, 0x8000)
+            # and the driver's dot-pattern buffer (seg [DS:1369])
+            hseg = struct.unpack('<H', sim.mem(sim.data_seg * 16 + 0x1369, 2))[0]
+            open(os.path.join(a.dump, 'hercbuf.bin'), 'wb').write(bytes(sim.mem(hseg * 16, 0x6900)))
+        else:
+            vram = sim.mem(0xB8000, 0x4000)
+        open(os.path.join(a.dump, 'vram.bin'), 'wb').write(bytes(vram))
         print('Wrote', a.dump)
 
 

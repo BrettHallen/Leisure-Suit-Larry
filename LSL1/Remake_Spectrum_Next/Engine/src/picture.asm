@@ -71,90 +71,6 @@ pd_table:
             dw pc_fill, pc_pen, pc_plot, pc_none
             dw pc_none, pc_none, pc_none, pc_none
 
-; E = the type, A = the number: finds it in INDEX.BIN and maps its first
-; page at WINDOW for pic_byte. Carry if there's none.
-res_find:
-            ld l, a
-            ld h, 0
-            ld c, l                 ; HL = A * 5
-            ld b, h
-            add hl, hl
-            add hl, hl
-            add hl, bc
-            ld a, e                 ; + type * 1280
-            add a, a
-            add a, a
-            add a, e
-            add a, h
-            ld h, a
-            ld bc, WINDOW + IX_TABLES
-            add hl, bc
-            nextreg $57, IDX_PAGE
-            ld a, (hl)
-            cp $FF
-            scf
-            ret z
-            add a, RES_PAGE
-            ld (pb_page), a
-            inc hl
-            ld e, (hl)
-            inc hl
-            ld a, (hl)
-            add a, WINDOW >> 8
-            ld d, a
-            ld (pb_ptr), de
-            inc hl
-            ld e, (hl)
-            inc hl
-            ld d, (hl)
-            ld (pb_left), de
-            xor a
-            ld (pb_back), a
-            ld a, (pb_page)
-            nextreg $57, a
-            or a
-            ret
-
-; A = the resource's next byte (FFh once it has run out). Keeps HL, BC.
-pic_byte:
-            ld a, (pb_back)         ; one given back by pic_param?
-            or a
-            jp z, pb_read
-            xor a
-            ld (pb_back), a
-            ld a, (pb_backed)
-            ret
-pb_read:
-            push hl
-            ld hl, (pb_left)
-            ld a, h
-            or l
-            jp z, pb_end
-            dec hl
-            ld (pb_left), hl
-            ld hl, (pb_ptr)
-            ld a, (hl)
-            inc hl
-            ld (pb_ptr), hl
-            push af
-            ld a, h
-            or a
-            jp nz, pb_done
-            ld h, WINDOW >> 8       ; past FFFFh: the resource's next page
-            ld (pb_ptr), hl
-            ld a, (pb_page)
-            inc a
-            ld (pb_page), a
-            nextreg $57, a
-pb_done:
-            pop af
-            pop hl
-            ret
-pb_end:
-            pop hl
-            ld a, $FF
-            ret
-
 ; A = the next byte if it's a parameter (below F0h), with carry. If it's a
 ; command: no carry, and the next pic_byte gives it again.
 pic_param:
@@ -966,11 +882,6 @@ bs_next:
 ; ------------------------------------------------------------------ the variables
 
 pd_num:     db 0
-pb_page:    db 0
-pb_ptr:     dw 0
-pb_left:    dw 0
-pb_back:    db 0
-pb_backed:  db 0
 vis_on:     db 0
 pri_on:     db 0
 vis_col:    db 15

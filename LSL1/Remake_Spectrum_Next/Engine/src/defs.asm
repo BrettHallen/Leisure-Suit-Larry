@@ -45,8 +45,10 @@ IX_TABLES   EQU $100           ; 5 tables of 256 entries: page (FFh none), offse
 IX_ENTRY    EQU 5
 IX_TYPES    EQU 5
 T_PICTURE   EQU 1
+T_VIEW      EQU 2
 T_FILE      EQU 4
 F_PENS      EQU 2               ; file 2: the pen shapes (128 bytes)
+F_FONT      EQU 3               ; file 3: the IBM font's letters 0-127 (1024 bytes; may be missing)
 
 ; ------------------------------------------------------------------ the Next
 
@@ -72,3 +74,15 @@ C_RED       EQU 4
 C_GREY      EQU 7
 C_YELLOW    EQU 14
 C_WHITE     EQU 15
+
+; ------------------------------------------------------------------ the viewer's keys (read_keys)
+
+K_RIGHT     EQU $01             ; P, cursor right
+K_LEFT      EQU $02             ; O, cursor left
+K_SPACE     EQU $04
+K_UP        EQU $08             ; Q, cursor up
+K_DOWN      EQU $10             ; A, cursor down
+K_V         EQU $20
+K_M         EQU $40
+K_BACK      EQU $80             ; B
+ANIM_FRAMES EQU 5               ; the views' cels: one every 5 frames (10 a second at 50 Hz)

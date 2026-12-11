@@ -12,6 +12,7 @@
 ; the 16 EGA colours), loads INDEX.BIN and the whole game (RES.BIN) into
 ; memory and checks it arrived whole.
 ; Step 1: a viewer for the game's pictures, drawn as the PC draws them.
+; Step 2: the views too, animated.
 ;
 ; Assemble with Boriel's zxbasm (pip install zxbasic):
 ;   zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
@@ -34,9 +35,13 @@ start:
             out (c), a
             nextreg $50, $FF
             nextreg $51, $FF
-            ld hl, $3D00            ; the ROM's letters, 32-127
-            ld de, font
+            ld hl, $3D00            ; the ROM's letters, 32-127, until the IBM font's
+            ld de, font + 32 * 8    ; arrive (if lslconv found it)
             ld bc, 768
+            ldir
+            ld hl, arrows
+            ld de, font + 24 * 8
+            ld bc, 32
             ldir
 
 ; ------------------------------------------------------------------ Layer 2
@@ -155,6 +160,21 @@ copy_pens:
             ld (hl), a
             inc hl
             djnz copy_pens
+            ld e, T_FILE            ; the IBM font's letters 0-127, if lslconv found it
+            ld a, F_FONT
+            call res_find
+            jp c, no_font
+            ld hl, font
+            ld bc, 1024
+copy_font:
+            call pic_byte
+            ld (hl), a
+            inc hl
+            dec bc
+            ld a, b
+            or c
+            jp nz, copy_font
+no_font:
             nextreg $57, IDX_PAGE   ; the pictures there are
             ld hl, WINDOW + IX_TABLES + T_PICTURE * 256 * IX_ENTRY
             ld de, pic_list
@@ -176,6 +196,29 @@ fp_next:
             jp nz, find_pics
             ld a, b
             ld (pic_count), a
+            or a
+            jp z, bad_index
+            nextreg $57, IDX_PAGE   ; the views there are
+            ld hl, WINDOW + IX_TABLES + T_VIEW * 256 * IX_ENTRY
+            ld de, view_list
+            ld bc, 0
+find_views:
+            ld a, (hl)
+            cp $FF
+            jp z, fv_next
+            ld a, c
+            ld (de), a
+            inc de
+            inc b
+fv_next:
+            push de
+            ld de, IX_ENTRY
+            add hl, de
+            pop de
+            inc c
+            jp nz, find_views
+            ld a, b
+            ld (view_count), a
             or a
             jp z, bad_index
             nextreg $50, BUF_PAGE   ; the screen buffer in slots 0-3 from now on
@@ -252,21 +295,181 @@ rc_next:
             djnz rc_page
             ret
 
-; ------------------------------------------------------------------ the picture viewer (step 1)
+; ------------------------------------------------------------------ the viewer (steps 1 and 2)
 ;
-; Shows the game's pictures one at a time, drawn by picture.asm as the PC
-; draws them. O / P or the cursor keys: the picture before / after.
-; Space: the visual screen or the priority screen.
+; Shows the game's pictures (drawn by picture.asm as the PC draws them) or
+; its views (view.asm), one at a time. V switches between them.
+;   pictures: O / P or cursor left / right: the picture before / after;
+;             Space: the visual screen or the priority screen
+;   views:    O / P or cursor left / right: the view before / after;
+;             Q / A or cursor up / down: the loop; Space: stop or start the
+;             animation; M: the next cel; B: the background colour
 
 viewer:
             call cls
-            ld hl, 0                ; the input line's hint, under the picture
-            ld (tx_x), hl
-            ld a, AGI_TOP + 184
-            ld (tx_y), a
-            ld hl, hint_text
-            call print
-vw_draw:
+            ld de, hint_pics
+            call hints
+            call show_pic
+vw_frame:
+            call wait_frame
+            call read_keys          ; C = the keys just pressed
+            ld b, a
+            ld a, (keys_last)
+            cpl
+            and b
+            ld c, a
+            ld a, b
+            ld (keys_last), a
+            ld a, (view_mode)
+            or a
+            jp nz, vv_frame
+            ; ---- the pictures
+            ld a, c
+            and K_V
+            jp nz, to_views
+            ld a, c
+            and K_SPACE
+            jp nz, vp_toggle
+            ld a, c
+            and K_RIGHT
+            jp nz, vp_next
+            ld a, c
+            and K_LEFT
+            jp z, vw_frame
+            ld hl, view_idx
+            ld a, (pic_count)
+            call step_back
+            call show_pic
+            jp vw_frame
+vp_next:
+            ld hl, view_idx
+            ld a, (pic_count)
+            call step_on
+            call show_pic
+            jp vw_frame
+vp_toggle:
+            ld a, (view_pri)
+            xor 1
+            ld (view_pri), a
+            call show_buf
+            jp vw_frame
+to_views:
+            ld a, 1
+            ld (view_mode), a
+            ld de, hint_views
+            call hints
+            call new_view
+            jp vw_frame
+            ; ---- the views
+vv_frame:
+            ld a, c
+            and K_V
+            jp nz, to_pics
+            ld a, c
+            and K_RIGHT
+            jp nz, vv_next
+            ld a, c
+            and K_LEFT
+            jp nz, vv_prev
+            ld a, c
+            and K_DOWN
+            jp nz, vv_loop_on
+            ld a, c
+            and K_UP
+            jp nz, vv_loop_back
+            ld a, c
+            and K_SPACE
+            jp nz, vv_stop
+            ld a, c
+            and K_BACK
+            jp nz, vv_back
+            ld a, c
+            and K_M
+            jp nz, vv_cel
+            ld a, (anim_stop)       ; the animation: a cel every ANIM_FRAMES frames
+            or a
+            jp nz, vw_frame
+            ld hl, anim_count
+            inc (hl)
+            ld a, (hl)
+            cp ANIM_FRAMES
+            jp c, vw_frame
+vv_cel:
+            xor a
+            ld (anim_count), a
+            ld hl, cel_idx
+            ld a, (cel_count)
+            call step_on
+            call show_cel
+            jp vw_frame
+vv_next:
+            ld hl, vv_idx
+            ld a, (view_count)
+            call step_on
+            call new_view
+            jp vw_frame
+vv_prev:
+            ld hl, vv_idx
+            ld a, (view_count)
+            call step_back
+            call new_view
+            jp vw_frame
+vv_loop_on:
+            ld hl, loop_idx
+            ld a, (view_loops)
+            call step_on
+            call new_loop
+            jp vw_frame
+vv_loop_back:
+            ld hl, loop_idx
+            ld a, (view_loops)
+            call step_back
+            call new_loop
+            jp vw_frame
+vv_stop:
+            ld a, (anim_stop)
+            xor 1
+            ld (anim_stop), a
+            jp vw_frame
+vv_back:
+            ld a, (view_bg)
+            inc a
+            and 15
+            ld (view_bg), a
+            call show_cel
+            jp vw_frame
+to_pics:
+            xor a
+            ld (view_mode), a
+            ld de, hint_pics
+            call hints
+            call show_pic
+            jp vw_frame
+
+; (HL) = (HL) + 1, back to 0 at A / (HL) = (HL) - 1, from 0 to A - 1
+step_on:
+            ld b, a
+            ld a, (hl)
+            inc a
+            cp b
+            jp c, so_set
+            xor a
+so_set:
+            ld (hl), a
+            ret
+step_back:
+            ld b, a
+            ld a, (hl)
+            or a
+            jp nz, sb_set
+            ld a, b
+sb_set:
+            dec a
+            ld (hl), a
+            ret
+
+; the picture view_idx, drawn and shown
+show_pic:
             ld a, (view_idx)
             ld e, a
             ld d, 0
@@ -274,43 +477,85 @@ vw_draw:
             add hl, de
             ld a, (hl)
             call pic_draw
-vw_show:
+show_buf:
             ld a, (view_pri)
             call buf_show
-            call status_line
-vw_key:
-            call wait_key
-            bit 2, a
-            jp nz, vw_toggle
-            bit 0, a
-            jp nz, vw_next
-            ld a, (view_idx)        ; the one before (from the first: the last)
-            or a
-            jp nz, vw_prev
-            ld a, (pic_count)
-vw_prev:
-            dec a
-            ld (view_idx), a
-            jp vw_draw
-vw_next:
-            ld a, (pic_count)
-            ld b, a
-            ld a, (view_idx)
-            inc a
-            cp b
-            jp c, vw_set
-            xor a
-vw_set:
-            ld (view_idx), a
-            jp vw_draw
-vw_toggle:
-            ld a, (view_pri)
-            xor 1
-            ld (view_pri), a
-            jp vw_show
+            jp status_pic
 
-; the status line: "Picture n (i of N)", and which screen
-status_line:
+; the view vv_idx from its first loop / the loop loop_idx from its first cel
+new_view:
+            xor a
+            ld (loop_idx), a
+            ld a, (vv_idx)
+            ld e, a
+            ld d, 0
+            ld hl, view_list
+            add hl, de
+            ld a, (hl)
+            call view_open
+new_loop:
+            xor a
+            ld (cel_idx), a
+            ld (anim_count), a
+            ld a, (loop_idx)
+            call loop_open
+; the cel cel_idx, drawn in the middle of the picture on the background colour
+show_cel:
+            ld a, (view_bg)
+            call draw_cel_mid
+            xor a
+            call buf_show
+            jp status_view
+
+; BUF all colour A (priority 4), then the cel cel_idx of the open loop in
+; the middle of it
+draw_cel_mid:
+            or $40
+            ld hl, BUF
+            ld de, BUF + 1
+            ld bc, BUF_SIZE - 1
+            ld (hl), a
+            ldir
+            ld a, (cel_idx)
+            call cel_open
+            ld a, (cel_w)
+            ld b, a
+            ld a, BUF_W
+            sub b
+            srl a
+            ld b, a
+            ld a, (cel_h)
+            ld c, a
+            ld a, BUF_H
+            sub c
+            jp nc, dcm_y
+            xor a
+dcm_y:
+            srl a
+            ld c, a
+            jp cel_draw
+
+; the two hint lines under the picture: DE = their text (two, one after the other)
+hints:
+            push de
+            ld hl, 0
+            ld bc, 320
+            ld e, AGI_TOP + 176
+            ld d, 24
+            xor a
+            call fill_rect
+            pop de
+            ld hl, 0
+            ld a, AGI_TOP + 184
+            call print_at
+            inc hl
+            ex de, hl
+            ld hl, 0
+            ld a, AGI_TOP + 192
+            jp print_at
+
+; the status line: white, A's text in black from column 8
+status_start:
             ld hl, 0
             ld bc, 320
             ld e, AGI_TOP
@@ -321,33 +566,48 @@ status_line:
             ld (tx_bg), a
             ld a, C_BLACK
             ld (tx_fg), a
-            ld de, pic_text
             ld hl, 8
+            ld (tx_x), hl
             ld a, AGI_TOP
-            call print_at
+            ld (tx_y), a
+            ret
+status_end:
+            ld a, C_BLACK
+            ld (tx_bg), a
+            ld a, C_WHITE
+            ld (tx_fg), a
+            ret
+
+; HL = (HL), then the text at DE (keeps nothing)
+num_text:
+            ld l, (hl)
+            ld h, 0
+            push de
+            call print_num
+            pop hl
+            jp print
+
+; "Picture n (i of N)", and which screen
+status_pic:
+            call status_start
+            ld hl, pic_text
+            call print
             ld a, (view_idx)
             ld e, a
             ld d, 0
             ld hl, pic_list
             add hl, de
-            ld l, (hl)
-            ld h, 0
-            call print_num
-            ld hl, of_text1
-            call print
+            ld de, of_text1
+            call num_text
             ld a, (view_idx)
             inc a
-            ld l, a
-            ld h, 0
-            call print_num
-            ld hl, of_text2
-            call print
-            ld a, (pic_count)
-            ld l, a
-            ld h, 0
-            call print_num
-            ld hl, of_text3
-            call print
+            ld (sp_tmp), a
+            ld hl, sp_tmp
+            ld de, of_text2
+            call num_text
+            ld hl, pic_count
+            ld de, of_text3
+            call num_text
             ld hl, 216
             ld (tx_x), hl
             ld hl, vis_text
@@ -357,76 +617,134 @@ status_line:
             ld hl, pri_text
 sl_which:
             call print
-            ld a, C_BLACK
-            ld (tx_bg), a
-            ld a, C_WHITE
-            ld (tx_fg), a
-            ret
+            jp status_end
+
+; "View n  loop l/L  cel c/C"
+status_view:
+            call status_start
+            ld hl, view_text
+            call print
+            ld a, (vv_idx)
+            ld e, a
+            ld d, 0
+            ld hl, view_list
+            add hl, de
+            ld de, loop_text
+            call num_text
+            ld a, (loop_idx)
+            inc a
+            ld (sp_tmp), a
+            ld hl, sp_tmp
+            ld de, slash_text
+            call num_text
+            ld hl, view_loops
+            ld de, cel_text
+            call num_text
+            ld a, (cel_idx)
+            inc a
+            ld (sp_tmp), a
+            ld hl, sp_tmp
+            ld de, slash_text
+            call num_text
+            ld hl, cel_count
+            ld de, blank_text
+            call num_text
+            jp status_end
 
 ; ------------------------------------------------------------------ the keys
 
-; A = the viewer's keys down: bit 0 next (P, cursor right), bit 1 before
-; (O, cursor left), bit 2 Space
+; A = the viewer's keys down (K_ bits)
 read_keys:
             ld c, 0
             ld a, $DF               ; P (bit 0), O (bit 1)
             in a, ($FE)
             cpl
             and 3
-            ld c, a
-            ld a, $FE               ; Caps Shift
+            ld c, a                 ; (K_RIGHT, K_LEFT)
+            ld a, $FB               ; Q
             in a, ($FE)
             rrca
-            jp c, rk_space          ; (not held)
-            ld a, $EF               ; Caps + 8: right
+            jp c, rk_a
+            set 3, c                ; K_UP
+rk_a:
+            ld a, $FD               ; A
             in a, ($FE)
-            and $04
-            jp nz, rk_left
+            rrca
+            jp c, rk_v
+            set 4, c                ; K_DOWN
+rk_v:
+            ld a, $FE               ; V (bit 4), Caps Shift (bit 0)
+            in a, ($FE)
+            bit 4, a
+            jp nz, rk_caps
+            set 5, c                ; K_V
+rk_caps:
+            rrca
+            jp c, rk_space          ; (Caps Shift not held: no cursor keys)
+            ld a, $EF               ; Caps + 8 right, 7 up, 6 down
+            in a, ($FE)
+            cpl
+            ld b, a
+            bit 2, b
+            jp z, rk_7
             set 0, c
-rk_left:
+rk_7:
+            bit 3, b
+            jp z, rk_6
+            set 3, c
+rk_6:
+            bit 4, b
+            jp z, rk_5
+            set 4, c
+rk_5:
             ld a, $F7               ; Caps + 5: left
             in a, ($FE)
             and $10
             jp nz, rk_space
             set 1, c
 rk_space:
-            ld a, $7F
+            ld a, $7F               ; Space (bit 0), M (bit 2), B (bit 4)
             in a, ($FE)
-            rrca
-            jp c, rk_done
-            set 2, c
+            cpl
+            ld b, a
+            bit 0, b
+            jp z, rk_m
+            set 2, c                ; K_SPACE
+rk_m:
+            bit 2, b
+            jp z, rk_b
+            set 6, c                ; K_M
+rk_b:
+            bit 4, b
+            jp z, rk_done
+            set 7, c                ; K_BACK
 rk_done:
             ld a, c
             ret
 
-; wait for every key to be let go, then for one to be pressed: A = read_keys
-wait_key:
-            call frame_done
-            call idle
-            call read_keys
-            or a
-            jp nz, wait_key
-wk_down:
-            call frame_done
-            call idle
-            call read_keys
-            or a
-            jp z, wk_down
-            ret
-
 #include "sys.asm"
 #include "screen.asm"
+#include "resource.asm"
 #include "picture.asm"
+#include "view.asm"
 
 title_text:     db "Leisure Suit Larry  -  Spectrum Next", 0
 loading_text:   db "Loading your game...", 0
-hint_text:      db "O/P, cursor: picture   Space: priority", 0
+hint_pics:      db "O/P or ", 27, 26, ": picture  Space: priority", 0
+                db "V: the views", 0
+hint_views:     db "O/P or ", 27, 26, ": view  Q/A or ", 24, 25, ": loop", 0
+                db "Space: stop  M: cel  B: back  V: pics", 0
 pic_text:       db "Picture ", 0
 of_text1:       db "  (", 0
 of_text2:       db " of ", 0
 of_text3:       db ")", 0
 vis_text:       db "visual  ", 0
 pri_text:       db "priority", 0
+view_text:      db "View ", 0
+loop_text:      db "   loop ", 0
+cel_text:       db "   cel ", 0
+slash_text:     db "/", 0
+blank_text:     db "  ", 0
 no_index_text:  db "Can't read INDEX.BIN: run lslconv", 0
 bad_index_text: db "INDEX.BIN is from another lslconv", 0
 too_big_text:   db "RES.BIN is too big for this Next", 0
@@ -441,9 +759,20 @@ res_pages:  db 0
 pic_count:  db 0
 view_idx:   db 0
 view_pri:   db 0
+view_mode:  db 0
+view_count: db 0
+vv_idx:     db 0
+loop_idx:   db 0
+cel_idx:    db 0
+anim_stop:  db 0
+anim_count: db 0
+view_bg:    db C_GREY
+keys_last:  db $FF
+sp_tmp:     db 0
 pic_list:   ds 256
+view_list:  ds 256
 res_sum:    dw 0
-font:       ds 768
+font:       ds 1024                 ; letters 0-127, 8 bytes each
 code_end:
 
             org $DF00

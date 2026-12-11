@@ -1,6 +1,7 @@
 /* display.c - the display drivers (see display.h). */
 #include "display.h"
 
+#include <math.h>
 #include <string.h>
 
 /* The 16 standard RGBI colours (hardware, not game data). */
@@ -9,13 +10,28 @@ static const uint32_t EGA_RGB[16] = {
     0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF
 };
 
-/* Composite artifact colours for nibble patterns 0-15 (left dot = bit 3),
- * measured from DOSBox 0.74 (machine=cga) in the mode CGA_GRAF.OVL sets up
- * (port 3D8h = 1Ah, 3D9h = 27h). Real monitors differed a little. */
-static const uint32_t COMPOSITE_RGB[16] = {
-    0x000000, 0x005000, 0x122193, 0x007292, 0x650354, 0x545454, 0x7725A8, 0x6675A8,
-    0x413200, 0x308200, 0x545454, 0x42A453, 0xA73515, 0x958614, 0xA857A8, 0xA8A8A8
-};
+/* Composite artifact colours, worked out the way DOSBox 0.74 does it
+ * (update_cga16_color, vga_other.cpp) for the mode CGA_GRAF.OVL sets up
+ * (port 3D9h = 27h: all three base colours, hue 35 degrees). nib is the
+ * 4-dot pattern (left dot = bit 3), lum the number of lit dots (0-4) in
+ * the 4 dots around the one being drawn. Real monitors differed a little. */
+static uint32_t composite_rgb(int nib, int lum)
+{
+    double I = ((nib >> 3) & 1) - ((nib >> 1) & 1);
+    double Q = ((nib >> 2) & 1) - (nib & 1);
+    double Y = lum / 4.0, h = 35.0 * 0.017453239;
+    double pi = I / 3.0, pq = Q / 3.0;
+    I = pi * cos(h) + pq * sin(h);
+    Q = pq * cos(h) - pi * sin(h);
+    double c[3] = { Y + 0.956 * I + 0.621 * Q, Y - 0.272 * I - 0.647 * Q, Y - 1.105 * I + 1.702 * Q };
+    uint32_t rgb = 0;
+    for (int k = 0; k < 3; k++) {
+        double v = c[k] < 0.0 ? 0.0 : c[k] > 1.0 ? 1.0 : c[k];
+        rgb = (rgb << 8) | (uint32_t)(uint8_t)(v * 0xA8);
+    }
+    return rgb;
+}
+
 
 const char *display_mode_name(display_mode m)
 {
@@ -42,7 +58,14 @@ void screen_init(screen *s, display_mode m)
         break;
     case DM_CGA_COMP:
         s->w = 640; s->h = 200; s->pic_x = 0; s->pic_y = 8; s->scale_x = 4; s->scale_y = 1;
-        for (i = 0; i < 16; i++) s->palette[i] = COMPOSITE_RGB[i];
+        /* 0-15: one flat colour per 4-dot group; 16 + lum * 16 + nib: one dot
+         * after screen_composite_filter */
+        for (i = 0; i < 16; i++) {
+            int lum = (i & 1) + ((i >> 1) & 1) + ((i >> 2) & 1) + ((i >> 3) & 1);
+            s->palette[i] = composite_rgb(i, lum);
+            for (int j = 0; j <= 4; j++)
+                s->palette[16 + j * 16 + i] = composite_rgb(i, j);
+        }
         break;
     case DM_HERCULES:
         s->w = 720; s->h = 348; s->pic_x = 40; s->pic_y = 12; s->scale_x = 4; s->scale_y = 2;
@@ -155,6 +178,24 @@ void screen_put_cel(screen *s, const drv_tables *t, const uint8_t *cel, const ui
                     continue;
                 o[0] = o[1] = (uint8_t)c;
             }
+        }
+    }
+}
+
+void screen_composite_filter(screen *s)
+{
+    static uint8_t bit[SCREEN_MAX_W + 3];
+    if (s->mode != DM_CGA_COMP)
+        return;
+    for (int y = 0; y < s->h; y++) {
+        uint8_t *row = &s->pix[y * s->w];
+        /* bit[x + 2] is dot x; the dots off either end count as 0 */
+        memset(bit, 0, sizeof bit);
+        for (int x = 0; x < s->w; x++)
+            bit[x + 2] = (row[x & ~3] >> (3 - (x & 3))) & 1;
+        for (int x = 0; x < s->w; x++) {
+            int lum = bit[x] + bit[x + 1] + bit[x + 2] + bit[x + 3];
+            row[x] = (uint8_t)(16 + lum * 16 + (row[x & ~3] & 15));
         }
     }
 }

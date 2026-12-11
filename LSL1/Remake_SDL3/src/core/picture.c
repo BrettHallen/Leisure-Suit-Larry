@@ -17,6 +17,8 @@ typedef struct {
     const drv_tables *t;
     int vis_on, pri_on;
     uint8_t vis_col, pri_col;
+    uint8_t vis_even;               /* DS:1364: the colour on even rows (CGA RGB dithers) */
+    int cga;                        /* 0 none, 1 composite, 2 RGB */
     uint8_t pat_code, pat_num;
 } pic_state;
 
@@ -63,7 +65,7 @@ static void plot(pic_state *s, int x, int y)
         return;
     p = &s->buf[y * PIC_W + x];
     if (s->vis_on)
-        *p = (uint8_t)((*p & 0xF0) | s->vis_col);
+        *p = (uint8_t)((*p & 0xF0) | ((y & 1) ? s->vis_col : s->vis_even));   /* AGI 5257h */
     if (s->pri_on)
         *p = (uint8_t)((*p & 0x0F) | (s->pri_col << 4));
 }
@@ -195,14 +197,34 @@ static void brush(pic_state *s, int x, int y)
 
 /* ---- command loop ---------------------------------------------------- */
 
+/* AGI 55BDh / CGA_GRAF 0015h: the colour as the buffer keeps it. On CGA
+ * that is a CGA code (two 2-bit pixels): composite uses table byte 0, RGB
+ * byte 1 on odd rows and byte 2 on even rows. */
+static void set_vis(pic_state *s, int c)
+{
+    s->vis_col = s->vis_even = (uint8_t)c;
+    if (s->cga == 1) {
+        s->vis_col = s->vis_even = s->t->cga_pic[c][0];
+    } else if (s->cga == 2) {
+        s->vis_col = s->t->cga_pic[c][1];
+        s->vis_even = s->t->cga_pic[c][2];
+    }
+}
+
 void picture_draw(uint8_t buf[PIC_W * PIC_H], const uint8_t *data, size_t len, const drv_tables *t)
+{
+    picture_draw_cga(buf, data, len, t, 0);
+}
+
+void picture_draw_cga(uint8_t buf[PIC_W * PIC_H], const uint8_t *data, size_t len, const drv_tables *t, int cga)
 {
     pic_state st, *s = &st;
     int x, y, v, nx, ny;
 
     memset(s, 0, sizeof *s);
     s->buf = buf; s->d = data; s->len = len; s->t = t;
-    s->vis_col = 15; s->pri_col = 4;
+    s->cga = cga;
+    s->vis_col = s->vis_even = 15; s->pri_col = 4;
 
     while (s->pos < s->len) {
         int op = next_byte(s);
@@ -210,7 +232,7 @@ void picture_draw(uint8_t buf[PIC_W * PIC_H], const uint8_t *data, size_t len, c
         case 0xFF:
             return;
         case 0xF0:
-            s->vis_col = next_byte(s) & 0x0F; s->vis_on = 1;
+            set_vis(s, next_byte(s) & 0x0F); s->vis_on = 1;
             break;
         case 0xF1:
             s->vis_on = 0;

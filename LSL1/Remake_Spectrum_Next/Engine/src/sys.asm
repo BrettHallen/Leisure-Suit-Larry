@@ -17,6 +17,28 @@ get_reg:
 idle:
             ret
 
+; until the start of the next frame: the beam reaching line 192 (just below
+; the ULA's screen), by the Next's video line registers (1Eh, 1Fh). Then
+; frame_done (the test's model counts frames there).
+wait_frame:
+            call video_line
+            jp z, wait_frame        ; (still on line 192 from last time)
+wf_wait:
+            call video_line
+            jp nz, wf_wait
+            jp frame_done
+
+; Z if the beam is on line 192
+video_line:
+            ld a, $1E
+            call get_reg
+            and 1
+            ret nz
+            ld a, $1F
+            call get_reg
+            cp 192
+            ret
+
 ; ------------------------------------------------------------------ files
 ;
 ; esxDOS (RST 08h) needs the 48K BASIC ROM in slots 0-1 and bank 5 in slots

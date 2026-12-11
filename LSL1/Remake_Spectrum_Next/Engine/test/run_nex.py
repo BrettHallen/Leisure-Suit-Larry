@@ -23,9 +23,15 @@ The checks:
      interpreter in DOSBox). Then the same with made-up pictures that use
      the pen (LSL1's own never do): every size, circle and square, solid
      and splattered, near the edges too
-  4. the viewer's keys (P, O, Space) and screenshots in build/shots
+  4. the picture viewer's keys (P, O, Space) and screenshots in build/shots
      (the ROM's letters are stood in for by a font drawn here: the model
      has no ROM)
+  5. the views: every cel of every loop of every view, drawn by the program
+     (view_open, loop_open, draw_cel_mid) into the screen buffer, must be
+     extract_graphics.py's cel (mirrored ones flipped) on the background
+     colour, byte for byte, and the rest of the buffer untouched
+  6. the view viewer's keys (V, P, A, M, B, Space), its animation, and
+     screenshots
 
 Usage: python3 run_nex.py [BUILD-FOLDER]   (needs pip install z80 pillow)
 """
@@ -41,6 +47,7 @@ ORDER = [5, 2, 0, 1, 3, 4] + list(range(6, 112))
 PAGE = 8192
 ROM = 0xFF
 CPU_HZ = 28_000_000
+T_LINE = CPU_HZ // 50 // 312            # T-states a video line (50 Hz, 312 lines)
 SENTINEL = 0x7FF0
 RES_PAGE = 34                          # (as defs.asm)
 BUF_PAGE = 28
@@ -184,6 +191,9 @@ class Next:
 
     def port_in(self, port):
         if port == 0x253B:
+            if self.sel in (0x1E, 0x1F):    # the video line the beam is on
+                line = (self.t // T_LINE) % 312
+                return line >> 8 if self.sel == 0x1E else line & 0xFF
             return self.reg.get(self.sel, 0)
         if port & 0xFF == 0xFE:
             v = 0xFF
@@ -369,6 +379,13 @@ def step0(nx, build):
     got = b"".join(bytes(nx.page(RES_PAGE + k)) for k in range(pages))
     assert got == res, "the pages loaded aren't RES.BIN"
     print(f"2. RES.BIN's {pages} pages are in pages {RES_PAGE}-{RES_PAGE + pages - 1}, byte for byte")
+    font = resources(build).get((4, 3))
+    if font:
+        a = nx.L["font"]
+        assert bytes(nx.m.memory[a:a + 1024]) == font, "the IBM font's letters aren't the program's"
+        print("   the IBM font's letters 0-127 are the program's")
+    else:
+        print("   (no IBM font: the Next ROM's letters stand in)")
 
 
 def resources(build):
@@ -506,6 +523,82 @@ def step1_keys(nx, build):
     print(f"4. the keys work; the screen shows the buffer; screenshots in {shots}")
 
 
+def step2(nx, build):
+    sys.path.insert(0, str(ORIG_TOOLS))
+    import extract_graphics as eg
+    L = nx.L
+    res = resources(build)
+    views = sorted(n for t, n in res if t == 2)
+    cels = 0
+    for v in views:
+        ref = eg.parse_view(res[2, v])
+        nx.call(L["view_open"], a=v)
+        assert nx.byte("view_loops") == len(ref["loops"]), f"view {v}: loops"
+        for ln, loop in enumerate(ref["loops"]):
+            nx.call(L["loop_open"], a=ln)
+            assert nx.byte("cel_count") == len(loop["cels"]), f"view {v} loop {ln}: cels"
+            for cn, cel in enumerate(loop["cels"]):
+                bg = (v + ln + cn) % 16
+                nx.m.memory[L["cel_idx"]] = cn
+                nx.call(L["draw_cel_mid"], a=bg)
+                w, h = cel["w"], cel["h"]
+                x0 = (BUF_W - w) // 2
+                y0 = (BUF_H - h) // 2 if h <= BUF_H else 0
+                want = bytearray([0x40 | bg] * (BUF_W * BUF_H))
+                for y in range(h):
+                    if y0 + y >= BUF_H:
+                        break
+                    for x in range(w):
+                        c = cel["pix"][y * w + x]
+                        if c != cel["key"]:
+                            want[(y0 + y) * BUF_W + x0 + x] = 0x40 | c
+                got = nx.buffer()
+                if got != bytes(want):
+                    i = next(i for i in range(len(got)) if got[i] != want[i])
+                    raise AssertionError(f"view {v} loop {ln} cel {cn} ({w}x{h}, mirrored {cel['mirrored']}): "
+                                         f"differs first at ({i % BUF_W}, {i // BUF_W}): {got[i]:02X} not {want[i]:02X}")
+                cels += 1
+    print(f"5. all {len(views)} views, {cels} cels: byte for byte as extract_graphics.py's")
+
+
+def step2_keys(nx, build):
+    shots = build / "shots"
+    from PIL import Image
+    def shot(name):
+        Image.frombytes("RGB", (320, 256), nx.screen()).resize((640, 512), Image.NEAREST).save(shots / name)
+    nx.press("V")
+    assert nx.byte("view_mode") == 1, "V: the views"
+    assert nx.byte("vv_idx") == 0 and nx.byte("cel_idx") == 0
+    nx.run(until=lambda: nx.byte("cel_idx") == 1)        # the animation moves on by itself
+    f = nx.frames
+    nx.run(until=lambda: nx.byte("cel_idx") == 2)
+    assert nx.frames - f == 5, f"a cel every 5 frames, not {nx.frames - f}"
+    nx.press("SPACE")                                       # stopped
+    c = nx.byte("cel_idx")
+    nx.run(0.5)
+    assert nx.byte("cel_idx") == c, "Space stops the animation"
+    nx.press("M")
+    assert nx.byte("cel_idx") == (c + 1) % nx.byte("cel_count"), "M: the next cel"
+    for _ in range(3):
+        nx.press("P")
+    v = nx.byte("vv_idx")
+    assert v == 3, "P: the next view"
+    nx.press("A")
+    assert nx.byte("loop_idx") == (1 if nx.byte("view_loops") > 1 else 0), "A: the next loop"
+    nx.press("B")
+    assert nx.byte("view_bg") == 8, "B: the next background colour"
+    shot(f"view_{nx.byte('vv_idx')}.png")
+    nx.press("O")
+    nx.press("O")
+    nx.press("O")
+    nx.press("O")
+    assert nx.byte("vv_idx") == nx.byte("view_count") - 1, "O from the first: the last"
+    shot("view_last.png")
+    nx.press("V")
+    assert nx.byte("view_mode") == 0, "V: back to the pictures"
+    print("6. the view viewer's keys and animation work; screenshots too")
+
+
 def main():
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "build"
     L = load_map(build / "main.map")
@@ -513,6 +606,8 @@ def main():
     step0(nx, build)
     step1(nx, build)
     step1_keys(nx, build)
+    step2(nx, build)
+    step2_keys(nx, build)
     print("all checks passed")
 
 

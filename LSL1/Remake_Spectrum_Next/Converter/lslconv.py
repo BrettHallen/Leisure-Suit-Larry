@@ -12,7 +12,8 @@ writes (LSL1/) to the top of the SD card, with LSL1.NEX inside it.
 What it writes (the layout is in FORMAT.md):
 
   LSL1/RES.BIN     every logic, picture, view and sound, plus WORDS.TOK,
-                   OBJECT and the pen shapes from AGIDATA.OVL, packed into 8K pages so the Next can keep the
+                   OBJECT, the pen shapes from AGIDATA.OVL and the IBM
+                   font's letters 0-127, packed into 8K pages so the Next can keep the
                    whole game in memory and never touch the SD card while
                    you play
   LSL1/INDEX.BIN   where each of them is in RES.BIN
@@ -25,6 +26,9 @@ AY registers) here.
 Usage: python3 lslconv.py [--game DIR] [--out DIR]
   --game  your PC game folder (default ../../Original_IBM/Source1/Game)
   --out   where to write the LSL1 folder (default ../Engine/build/sd)
+  --font  the IBM EGA ROM's 8x8 letters, 2048 bytes (default
+          ../../Original_IBM/ibm-ega__8x8.bin; without it the Next uses
+          its own ROM's letters)
 Needs Python 3.8 or newer, nothing else.
 """
 import argparse
@@ -91,6 +95,7 @@ def main():
     ap = argparse.ArgumentParser(description="Make the Spectrum Next remake's files from your PC game.")
     ap.add_argument("--game", default=str(HERE.parent.parent / "Original_IBM" / "Source1" / "Game"))
     ap.add_argument("--out", default=str(HERE.parent / "Engine" / "build" / "sd"))
+    ap.add_argument("--font", default=str(HERE.parent.parent / "Original_IBM" / "ibm-ega__8x8.bin"))
     a = ap.parse_args()
     game = find_game(a.game)
     out = Path(a.out) / "LSL1"
@@ -108,6 +113,15 @@ def main():
         keys.append((len(TYPES), n))
     items.append(pens(game))
     keys.append((len(TYPES), len(FILES)))
+    font = Path(a.font)
+    if font.is_file():
+        f = font.read_bytes()
+        if len(f) != 2048:
+            raise SystemExit(f"{font}: not an 8x8 font of 256 letters (2048 bytes)")
+        items.append(f[:1024])                          # letters 0-127 (type 4, file 3)
+        keys.append((len(TYPES), len(FILES) + 1))
+    else:
+        print(f"(no {font}: the Next will use its own ROM's letters)")
     res, where = pack(items)
     pages = len(res) // PAGE
 

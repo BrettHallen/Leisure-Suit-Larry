@@ -97,7 +97,7 @@ const uint8_t *game_resource(const agi_game *g, res_kind kind, int num, size_t *
     n = v[ofs + 3] | (v[ofs + 4] << 8);
     if (ofs + 5 + n > g->vol_len[r->vol])
         return NULL;
-    *len = n;
+    if (len) *len = n;
     return v + ofs + 5;
 }
 

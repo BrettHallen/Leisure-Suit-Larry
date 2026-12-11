@@ -26,7 +26,7 @@ typedef struct {
     int w, h;
     int pic_x, pic_y;        /* where the picture area starts */
     int scale_x, scale_y;    /* screen dots per AGI pixel */
-    uint32_t palette[16];    /* 0xRRGGBB */
+    uint32_t palette[256];   /* 0xRRGGBB */
     uint8_t pix[SCREEN_MAX_W * SCREEN_MAX_H];
 } screen;
 
@@ -45,5 +45,12 @@ void screen_put_picture(screen *s, const drv_tables *t, const uint8_t buf[PIC_W 
  * (start it as a copy of t->cga_view_rgb for each new view). */
 void screen_put_cel(screen *s, const drv_tables *t, const uint8_t *cel, const uint8_t *run_pos,
                     int w, int h, int key, int x, int y, uint8_t cga_rgb_table[16]);
+
+/* CGA composite only: give each of the 640 dots its own brightness, the
+ * way DOSBox 0.74 does (VGA_Draw_CGA16_Line): the colour comes from the
+ * dot's group of 4, the brightness from the 4 bits around the dot. Call it
+ * once the screen is drawn; before it every dot holds its group's nibble.
+ * Edges come out smoother, mainly on text. Does nothing in other modes. */
+void screen_composite_filter(screen *s);
 
 #endif

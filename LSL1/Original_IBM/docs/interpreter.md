@@ -21,11 +21,18 @@ python3 agisim.py --keys "{wait 100}{enter}{wait 10}{enter}" --cycles 50 --dump 
 
 * `--keys` is a key script. Plain characters are typed. `{enter}`, `{esc}`,
   `{f1}`-`{f10}`, `{up}`, `{down}`, `{left}`, `{right}`, `{space}`, `{bs}`,
-  `{tab}` press keys. `{wait N}` runs up to N cycles and stops early when the
-  game is waiting for a key. `{cycles N}` runs exactly N cycles.
-* `--dump DIR` writes `state.jsonl` (one line per cycle: room, variables,
-  flags and the raw animated object table, as hex), `picture.bin` (the
-  160x168 buffer at the end) and `screen.txt` (the text on screen).
+  `{tab}`, `{alt-a}`-`{alt-z}` press keys. `{wait N}` runs up to N cycles
+  and stops early when the game is waiting for a key. `{cycles N}` runs
+  exactly N cycles.
+* `--dump DIR` writes `state.jsonl`, `picture.bin` (the 160x168 buffer at
+  the end) and `screen.txt` (the text on screen). Each line of
+  `state.jsonl` is the state at the start of one cycle: room, variables,
+  flags and the raw animated object table (as hex), the clock, a CRC of the
+  picture buffer, and the keys and BIOS time reads that came in since the
+  line before (a key also says whether it came while the game waited for a
+  key, and at which timer tick). The last line, marked `"final"`, is where
+  the run stopped, in the middle of a cycle. The remake's
+  `test/lockstep.py` uses all this to replay the same run in the port.
 * `--args` passes switches to the interpreter (`-e` EGA is the default).
 * From Python: `AgiSim(game)`, then `run(cycles=n)`, `play(script)`,
   `vars()`, `flags()`, `objects()`, `picture_buffer()`, `screen_text()`,
@@ -53,9 +60,18 @@ python3 agisim.py --keys "{wait 100}{enter}{wait 10}{enter}" --cycles 50 --dump 
   (seconds), v12 (minutes), v13 (hours) and v14 (days).
 * **One game cycle** starts with the routine at 7EB1h. It waits until DS:177A
   reaches v10 (the speed; 2 = normal = 10 cycles a second), then sets it
-  back to 0. `agisim.py` hooks this routine to count cycles, and gives timer
-  ticks only while the interpreter waits there. So every cycle gets exactly
-  v10 twentieths of a second, and runs repeat exactly.
+  back to 0.
+* The keyboard is read by the timer too: every 20 Hz tick (449Ah) takes the
+  keys out of the BIOS buffer and puts them in the interpreter's event
+  queue (DS:11B2, 20 entries; DS:1202 write, DS:1204 read). So a key only
+  reaches the game after a tick.
+* `agisim.py` acts like an infinitely fast PC: loading and drawing take no
+  time. Timer ticks come only while the interpreter waits: in the cycle wait
+  (until DS:177A reaches v10, and at least one 60 Hz tick per cycle so keys
+  come in even at speed 0), and in the loops that wait for a key (4620h
+  after a message, 45DCh in the line editor, 1D71h in a message with a time
+  limit) when the event queue is empty. Runs repeat exactly, and the remake
+  does the same, so the two can be compared cycle by cycle.
 
 ## Where the state is
 
@@ -66,7 +82,9 @@ python3 agisim.py --keys "{wait 100}{enter}{wait 10}{enter}" --cycles 50 --dump 
 | Animated objects | from the word at DS:0963 to the word at DS:0965, 2Bh bytes each |
 | Picture buffer | 160x168 bytes at segment [DS:1365]; colour in the low nibble, priority in the high nibble; sprites are drawn into it too |
 | Display type | DS:1128 (0 CGA composite, 1 CGA RGB, 2 Hercules, 3 EGA, 4 VGA) |
-| Sound hardware | DS:1126 (0 = PC speaker) |
+| Machine type | DS:1126 (0 PC, 1 PCjr, 2 Tandy, 8 PS/2 model 30); 0 and 8 play sound on the PC speaker (first voice only), the others on the 3-voice chip |
+| Event queue | DS:11B2-1201, 4 bytes each (type, value): 1 key, 2 direction, 3 controller |
+| Logic messages | encrypted with "Avis Durgan" (DS:08E9) |
 
 Checked in the emulator (`--selftest`): after set-up v90 (money) is 94 and v7
 (max score) is 222, as logic 51 sets them. At the title, the priority screen
@@ -86,4 +104,6 @@ doesn't see a message box being removed, so old text can stay in the copy.
 
 The int 9 handler (5F6Eh) looks at port 60h for a few special keys (keypad 5,
 Ctrl+arrows) and passes everything on to the BIOS. The game reads keys with
-int 16h. `agisim.py` puts keys in through port 60h and int 9, one at a time.
+int 16h, from the timer (see Time). `agisim.py` puts keys in through port
+60h and int 9, one at a time: at the start of a cycle, or, while the game
+waits for a key, in place of a timer tick.
