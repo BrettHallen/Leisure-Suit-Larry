@@ -1,0 +1,256 @@
+; Leisure Suit Larry in the Land of the Lounge Lizards (1987) - Spectrum Next remake
+; Dec 2026 using Claude Opus 5.5
+; "Guided" by Brett Hallen
+; Original game by Al Lowe (Sierra On-Line)
+;
+; host.asm: what the interpreter needs from the machine: time, keys, and
+; the screen kept up to date. The PC interpreter had a 60 Hz timer and the
+; BIOS keyboard; here the Next's frames (50 a second) stand in for the
+; timer, six ticks every five frames, and the keyboard is read each frame
+; and turned into the PC's key codes.
+;
+; The checks (test/lockstep.py) stop at each host_* routine and do its
+; work themselves, giving the program the keys and time the PC got.
+;
+; Keys: letters, digits, Space and Enter as they are; Caps Shift for
+; capitals; Symbol Shift for the Spectrum's symbols. Caps Shift with 5, 6,
+; 7, 8: the arrows (they walk Larry). Caps Shift + 0 (Delete): backspace.
+; Caps Shift + 1 (Edit): Esc. Inv Video (Caps Shift + 4) then 1-9, 0: the
+; function keys F1-F10.
+
+KEYS_MAX    EQU 16
+
+; A = 0 in the cycle's wait, 1 in any other: until the next 60 Hz tick
+host_wait:
+            ld a, (hw_owed)         ; (the ticks owed by the last frame)
+            or a
+            jp nz, hw_tick
+            call dirty_show
+            call wait_frame
+            call keys_scan
+            ld a, (hw_frac)         ; 60 ticks for every 50 frames
+            add a, 6
+            ld b, 0
+hw_count:
+            cp 5
+            jp c, hw_counted
+            sub 5
+            inc b
+            jp hw_count
+hw_counted:
+            ld (hw_frac), a
+            ld a, b
+            ld (hw_owed), a
+            or a
+            ret z
+hw_tick:
+            dec a
+            ld (hw_owed), a
+            jp agi_tick60
+
+hw_frac:    db 0
+hw_owed:    db 0
+
+; Z if no key is waiting (the BIOS's int 16h, 1)
+host_key_ready:
+            ld a, (keys_n)
+            or a
+            ret
+
+; HL = the next key: scan code << 8 | ASCII (int 16h, 0); 0 if none
+host_key_read:
+            ld a, (keys_n)
+            or a
+            ld hl, 0
+            ret z
+            dec a
+            ld (keys_n), a
+            ld hl, (keys_buf)
+            push hl
+            ld hl, keys_buf + 2     ; the rest move up
+            ld de, keys_buf
+            ld bc, 2 * (KEYS_MAX - 1)
+            ldir
+            pop hl
+            ret
+
+; HL = the BIOS's time of day (int 1Ah): the frames so far stand in
+host_bios_ticks:
+            ld hl, (hw_frames)
+            ld a, h
+            or l
+            ret nz
+            inc hl
+            ret
+
+; the keyboard: each key just pressed into keys_buf
+keys_scan:
+            ld hl, (hw_frames)
+            inc hl
+            ld (hw_frames), hl
+            ld bc, $FEFE            ; the shifts first
+            in a, (c)
+            cpl
+            and 1
+            ld (ks_caps), a
+            ld b, $7F
+            in a, (c)
+            cpl
+            and 2
+            ld (ks_sym), a
+            ld hl, ks_rows
+            ld de, ks_last
+            ld b, $FE               ; the 8 half-rows
+            ld c, 0                 ; (the key's number: half-row * 5 + bit)
+ks_row:
+            push bc
+            ld c, $FE
+            in a, (c)
+            cpl
+            and $1F
+            ld b, a
+            ld a, (de)              ; the ones down now that weren't before
+            cpl
+            and b
+            ex af, af'
+            ld a, b
+            ld (de), a
+            ex af, af'
+            pop bc
+            push bc
+            push de
+            ld e, 5
+ks_bit:
+            rrca
+            push af
+            call c, ks_pressed
+            pop af
+            inc c
+            dec e
+            jp nz, ks_bit
+            pop de
+            pop bc
+            inc de
+            ld a, c
+            add a, 5
+            ld c, a
+            rlc b
+            ld a, b
+            cp $FE
+            jp nz, ks_row
+            ret
+
+; key C (0-39) was just pressed
+ks_pressed:
+            push bc
+            push de
+            push hl
+            ld a, c
+            or a                    ; (the shifts alone are nothing)
+            jp z, kp_done
+            cp 36
+            jp z, kp_done
+            ld e, c
+            ld d, 0
+            ld a, (ks_fkey)         ; Inv Video, then a digit: a function key
+            or a
+            jp z, kp_plain
+            xor a
+            ld (ks_fkey), a
+            ld hl, ks_fkeys
+            add hl, de
+            ld a, (hl)
+            or a
+            jp z, kp_plain
+            ld h, a
+            ld l, 0
+            jp kp_put
+kp_plain:
+            ld a, (ks_sym)
+            or a
+            jp z, kp_not_sym
+            ld hl, ks_symbols
+            add hl, de
+            ld a, (hl)
+            ld l, a
+            ld h, 0
+            jp kp_put
+kp_not_sym:
+            ld a, (ks_caps)
+            or a
+            jp z, kp_lower
+            ld hl, ks_capped        ; (words: the arrows and such)
+            add hl, de
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            ld a, h
+            cp $FF                  ; Inv Video: wait for the digit
+            jp nz, kp_put
+            ld (ks_fkey), a
+            jp kp_done
+kp_lower:
+            ld hl, ks_letters
+            add hl, de
+            ld a, (hl)
+            ld l, a
+            ld h, 0
+kp_put:
+            ld a, h
+            or l
+            jp z, kp_done
+            ld a, (keys_n)
+            cp KEYS_MAX
+            jp nc, kp_done
+            inc a
+            ld (keys_n), a
+            dec a
+            ex de, hl
+            ld l, a
+            ld h, 0
+            add hl, hl
+            ld bc, keys_buf
+            add hl, bc
+            ld (hl), e
+            inc hl
+            ld (hl), d
+kp_done:
+            pop hl
+            pop de
+            pop bc
+            ret
+
+; the keys, by half-row (FEh, FDh, FBh, F7h, EFh, DFh, BFh, 7Fh), bit 0 first
+ks_letters:
+            db 0, "zxcv", "asdfg", "qwert", "12345", "09876", "poiuy", 13, "lkjh", " ", 0, "mnb"
+ks_symbols:
+            db 0, ":", "#?/", "~|", 92, "{}", "<>", "=<>", "!@#$%", "_)(", 39, "&", 34, ";", "c][", 13, "=+-^", " ", 0, ".,*"
+ks_capped:  ; words: scan code << 8 | ASCII
+            dw 0, 'Z', 'X', 'C', 'V'
+            dw 'A', 'S', 'D', 'F', 'G'
+            dw 'Q', 'W', 'E', 'R', 'T'
+            dw $011B, 0, 0, $FF00, $4B00        ; Edit: Esc; Inv Video; 5: left
+            dw $0E08, 0, $4D00, $4800, $5000    ; Delete; 8 right, 7 up, 6 down
+            dw 'P', 'O', 'I', 'U', 'Y'
+            dw $1C0D, 'L', 'K', 'J', 'H'
+            dw $011B, 0, 'M', 'N', 'B'          ; Break: Esc
+ks_fkeys:   ; after Inv Video: the digits as F1-F10 (scan codes 3Bh-44h)
+            db 0, 0, 0, 0, 0
+            db 0, 0, 0, 0, 0
+            db 0, 0, 0, 0, 0
+            db $3B, $3C, $3D, $3E, $3F
+            db $44, $43, $42, $41, $40
+            db 0, 0, 0, 0, 0
+            db 0, 0, 0, 0, 0
+            db 0, 0, 0, 0, 0
+
+ks_caps:    db 0
+ks_sym:     db 0
+ks_fkey:    db 0
+ks_last:    ds 8                    ; what each half-row had down last time
+ks_rows:
+hw_frames:  dw 0
+keys_n:     db 0
+keys_buf:   ds 2 * KEYS_MAX

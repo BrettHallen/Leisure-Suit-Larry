@@ -65,6 +65,10 @@ cel_open:
             add hl, de
             ex de, hl
             call res_seek
+
+; the cel's head (at the reading): cel_w, cel_h, cel_key, cel_flip (vw_loop:
+; the loop it's drawn for)
+cel_head:
             call res_byte
             ld (cel_w), a
             call res_byte
@@ -203,6 +207,95 @@ cd_next:
             dec a
             ld (cd_rows), a
             jp nz, cd_row
+            ret
+
+; the open cel's next row into cel_row (cel_w pixels, the see-through
+; colour where it draws nothing), flipped if need be
+cel_decode:
+            ld hl, cel_row          ; the row's width of the key colour
+            ld a, (cel_key)
+            ld (hl), a
+            ld a, (cel_w)
+            cp 2
+            jp c, cdc_keyed
+            dec a
+            ld c, a
+            ld b, 0
+            ld de, cel_row + 1
+            ldir
+cdc_keyed:
+            ld de, cel_row
+            ld a, (cel_w)
+            ld c, a
+            ld hl, (pb_ptr)         ; (read here rather than by res_byte: quicker)
+cdc_run:
+            ld a, (hl)
+            inc l
+            jp nz, cdc_got
+            inc h
+            call z, cdc_page
+cdc_got:
+            or a
+            jp z, cdc_end
+            ld b, a
+            and $0F
+            jp z, cdc_run
+            push hl
+            ld l, a
+            ld a, b
+            rrca
+            rrca
+            rrca
+            rrca
+            and $0F
+            ld b, l
+            pop hl
+cdc_px:
+            inc c
+            dec c
+            jp z, cdc_past
+            ld (de), a
+            inc de
+            dec c
+cdc_past:
+            djnz cdc_px
+            jp cdc_run
+cdc_page:                           ; past FFFFh: the resource's next page
+            push af                 ; (A: the byte, read before the page ended)
+            ld h, WINDOW >> 8
+            ld a, (pb_page)
+            inc a
+            ld (pb_page), a
+            nextreg $57, a
+            pop af
+            ret
+cdc_end:
+            ld (pb_ptr), hl
+cdc_flip:
+            ld a, (cel_flip)
+            or a
+            ret z
+            ld a, (cel_w)           ; the row back to front
+            srl a
+            ret z
+            ld b, a
+            ld hl, cel_row
+            ld a, (cel_w)
+            ld e, a
+            ld d, 0
+            ex de, hl
+            ld hl, cel_row - 1
+            add hl, de
+            ld de, cel_row
+cdc_swap:
+            ld a, (de)
+            ld c, (hl)
+            ld (hl), a
+            ld a, c
+            ld (de), a
+            inc de
+            dec hl
+            djnz cdc_swap
             ret
 
 vw_num:     db 0

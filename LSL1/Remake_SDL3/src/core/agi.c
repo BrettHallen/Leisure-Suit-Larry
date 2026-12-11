@@ -26,6 +26,8 @@ void agi_fail(const char *fmt, ...)
     va_end(ap);
 }
 
+int agi_start_machine;
+
 uint8_t agi_random(void)                                    /* AGI 70F9h */
 {
     if (G.rand_seed == 0)
@@ -191,7 +193,7 @@ int agi_init(agi_game *game, const agi_host *host, int display_type, char *err, 
     memset(G.pic, 0x40, sizeof G.pic);                      /* AGI 518Fh: black, priority 4 */
     herc_convert();                                         /* AGI 519Ch */
     G.tick60 = 3;
-    G.machine = 0;
+    G.machine = agi_start_machine;                          /* DS:1126 (-p 0, -t 2, -s 8) */
     agi_reset();
     if (!logic_load(0)) {
         snprintf(err, errlen, "%s", G.error);

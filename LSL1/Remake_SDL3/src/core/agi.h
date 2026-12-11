@@ -104,9 +104,12 @@ typedef struct {
      * host sleeps until the next 1/20 s and calls agi_tick(), and shows the
      * screen. busy is 0 in the cycle wait, 1 in any other wait. */
     void (*wait)(void *ud, int busy);
-    /* Sound voice v (0-3, -1 = all off): frequency divider and volume
-     * (0 loud .. 15 off). May be NULL. */
-    void (*sound)(void *ud, int voice, int freq, int att);
+    /* What the sound player writes to the hardware (sound.c):
+     *   SOUND_CHIP (port C0h): one byte for the SN76496 sound chip
+     *   SOUND_SPEAKER (port 42h): the PC speaker on, at timer divisor value
+     *   SOUND_SPEAKER_OFF (port 61h): the PC speaker off
+     * May be NULL. */
+    void (*sound)(void *ud, int what, int value);
     /* A message box was shown (for tests and the log). May be NULL. */
     void (*message)(void *ud, const char *text);
     void *ud;
@@ -115,6 +118,7 @@ typedef struct {
 /* One input event (the original's 4-byte queue entries at DS:11B2). */
 typedef struct { uint16_t type, value; } agi_event;
 enum { EV_KEY = 1, EV_DIR = 2, EV_CONTROLLER = 3 };
+enum { SOUND_CHIP = 0xC0, SOUND_SPEAKER = 0x42, SOUND_SPEAKER_OFF = 0x61 };
 
 typedef struct {
     agi_game *game;
@@ -194,6 +198,8 @@ typedef struct {
 extern agi_state G;
 
 /* display_type is v26: 0 CGA composite, 1 CGA RGB, 2 Hercules, 3 EGA. */
+/* The machine type agi_init starts with (0 PC, default; 2 Tandy for tests). */
+extern int agi_start_machine;
 int agi_init(agi_game *game, const agi_host *host, int display_type, char *err, size_t errlen);
 /* Load HGC_FONT (the Hercules letters) if it isn't yet. 0 if it's missing. */
 int agi_herc_font(void);

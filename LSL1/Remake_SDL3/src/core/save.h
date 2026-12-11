@@ -24,6 +24,7 @@ int script_count(void);
 const uint8_t *script_entry(int i);         /* 2 bytes: type, number */
 
 /* The 97Dh table of loaded logics and where each starts running. */
+void save_logic_snapshot(void);              /* remake: before game_reload on Alt+G */
 void save_logic_scan(int n);                /* AGI 13A5h */
 
 void game_id_set(const char *id);           /* set.game.id, AGI 0E7Eh */

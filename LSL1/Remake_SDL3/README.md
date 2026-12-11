@@ -8,8 +8,8 @@
   folder once and it remembers it.
 * It shows the game as EGA, CGA (RGB or composite monitor) or Hercules did.
 * Work in progress. It plays in EGA, CGA and Hercules, with menus, the
-  inventory, restarting, and saving and restoring games. There is no sound
-  yet. If the game reaches something the
+  inventory, restarting, saving and restoring games, and sound (PC speaker
+  or Tandy). If the game reaches something the
   remake can't do yet, it stops with a note. The plan is in
   [PLAN.md](PLAN.md).
 
@@ -74,6 +74,27 @@ start-up. The game remembers the last choice. The viewer's M key and
   bottom. Start typing and an ENTER COMMAND box opens, and the game waits
   while you type.
 
+## Sound
+
+The game plays its sounds the way the original did, at the same moments
+and for the same time. Press **Alt+S** (Option+S on a Mac) to switch
+between two computers, as if you had started the original on the other one:
+
+* **IBM PC** (the default): the PC speaker, one voice, with the display
+  you picked (EGA, CGA or Hercules).
+* **Tandy 1000**: its 3-voice sound chip with the noise voice, so the tunes
+  have all their parts. The game acts as it did on a Tandy: `+` or `=`
+  turns the sound up and `-` turns it down (so you can't type those), and
+  the number keys walk Larry. The Tandy's own 16-colour screen looks like
+  EGA, so the display is EGA and Alt+G does nothing until you switch back.
+
+A tune that is playing stops when you switch. The switch itself is a
+remake addition: the original picked the computer once, at start-up. The
+game remembers the choice (`sound=` in `settings.txt`: 0 PC, 1 Tandy), and
+going back to the PC brings back the display you had. The window title
+says which one is on. F2 still turns the sound on and off, as in the
+original.
+
 ## Keys (game)
 
 Keys go to the game as they did on a PC: arrows (or the number pad with Num
@@ -85,6 +106,7 @@ the game says. These keys belong to the remake:
 | Alt+Enter | full screen |
 | F11 | square pixels on or off (off = 4:3, like a PC monitor) |
 | Alt+G | next display: EGA, CGA RGB, CGA composite, Hercules |
+| Alt+S | computer: IBM PC (PC speaker) or Tandy 1000 (3-voice sound) |
 
 One addition that isn't in the original: in the age quiz, press **X** and it
 counts as the right answer. To play the quiz straight, put `quiz_cheat=0` in
@@ -127,4 +149,6 @@ was checked against the real game in DOSBox. See [PLAN.md](PLAN.md).
 `test/lockstep.py` runs the same keys through the original interpreter (in an
 emulator) and through the remake's interpreter, and compares them after every
 game cycle. With `--saves` it also keeps the saved games each one writes, and
-`test/savecmp.py` compares two saved games block by block.
+`test/savecmp.py` compares two saved games block by block. With `--sound`,
+`test/lockstep.py` also compares every write to the sound hardware (`--machine pc` or
+`--machine tandy`).

@@ -109,6 +109,7 @@ class AgiSim:
         self.waiting = False       # run() returned because the game is waiting for a key
         self._resume_at = None
         self.ticks = 0
+        self.sound_log = []        # (tick, port, value) for the sound ports C0h, 42h, 43h, 61h
         self.unknown = set()
         self.exited = None
         self.mem_blocks = {}       # seg -> paragraphs
@@ -674,6 +675,8 @@ class AgiSim:
         return self.ports.get(port, 0)
 
     def _out(self, uc, port, size, value, _):
+        if port in (0xC0, 0x42, 0x43, 0x61):
+            self.sound_log.append((self.ticks, port, value & 0xFF))
         self.ports[port] = value
 
     # ---- running -------------------------------------------------------
@@ -772,7 +775,7 @@ def main():
     ap.add_argument('--args', default='-e', help='interpreter switches: -e EGA (default), -r CGA RGB, -h Hercules...')
     ap.add_argument('--keys', default='', help='key script, e.g. "{wait 100}{enter}{wait 50}30{enter}"')
     ap.add_argument('--cycles', type=int, default=100, help='cycles to run after the key script (default 100)')
-    ap.add_argument('--dump', help='folder for state.jsonl (every cycle), picture.bin, screen.txt')
+    ap.add_argument('--dump', help='folder for state.jsonl (every cycle), picture.bin, screen.txt, sound.txt')
     ap.add_argument('--save-dir', help='folder for saved games (default: a new temporary one)')
     ap.add_argument('-v', '--verbose', action='store_true', help='log file opens and DOS output')
     ap.add_argument('--selftest', action='store_true', help='check the emulator against known facts and stop')
@@ -803,6 +806,9 @@ def main():
     if a.dump and sim.data_seg:
         log.close()
         open(os.path.join(a.dump, 'picture.bin'), 'wb').write(sim.picture_buffer())
+        with open(os.path.join(a.dump, 'sound.txt'), 'w') as f:
+            for t, port, v in sim.sound_log:
+                f.write('%d %02X %02X\n' % (t, port, v))
         open(os.path.join(a.dump, 'screen.txt'), 'w').write(sim.screen_text() + '\n')
         # Video memory as the program left it: with -h the Hercules page the
         # driver draws on (segment in DS:1367, 32 KB), else the CGA/EGA

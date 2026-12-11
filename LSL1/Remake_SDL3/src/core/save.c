@@ -142,6 +142,10 @@ static int logic_table_build(void)                          /* AGI 1364h */
     return (n + 2) * 4;
 }
 
+/* Remake addition (Alt+G): note where each loaded logic is running now,
+ * so that game_reload puts every logic back where it was. */
+void save_logic_snapshot(void) { logic_table_build(); }
+
 void save_logic_scan(int n)                                 /* AGI 13A5h */
 {
     agi_logic *l = &G.logic[n & 255];

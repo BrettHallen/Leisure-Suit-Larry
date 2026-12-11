@@ -72,9 +72,25 @@ static void h_wait(void *ud, int busy)
             return;
         }
     }
+    abs_ticks++;                        /* (agisim counts the tick before its int 8) */
     agi_tick60();
     ticks_this_cycle++;
-    abs_ticks++;
+}
+
+/* LSLRUN_SOUND=FILE: what the sound player writes, as agisim's sound.txt
+ * has it (tick, port, value), for test/soundcmp.py. */
+static FILE *sound_log;
+static void h_sound(void *ud, int what, int value)
+{
+    (void)ud;
+    if (!sound_log) return;
+    if (what == SOUND_SPEAKER)
+        fprintf(sound_log, "%ld 43 B6\n%ld 42 %02X\n%ld 42 %02X\n%ld 61 03\n", abs_ticks, abs_ticks,
+                value & 0xFF, abs_ticks, (value >> 8) & 0xFF, abs_ticks);
+    else if (what == SOUND_SPEAKER_OFF)
+        fprintf(sound_log, "%ld 61 00\n", abs_ticks);
+    else
+        fprintf(sound_log, "%ld C0 %02X\n", abs_ticks, value & 0xFF);
 }
 
 static void hexbytes(FILE *f, const uint8_t *p, size_t n)
@@ -210,7 +226,9 @@ int main(int argc, char **argv)
     FILE *out = fopen(argv[3], "w");
     if (!out) { fprintf(stderr, "lslrun: can't write %s\n", argv[3]); return 1; }
 
-    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, h_wait, NULL, h_message, NULL };
+    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, h_wait, h_sound, h_message, NULL };
+    if (getenv("LSLRUN_SOUND")) sound_log = fopen(getenv("LSLRUN_SOUND"), "w");
+    if (getenv("LSLRUN_MACHINE")) agi_start_machine = atoi(getenv("LSLRUN_MACHINE"));
     save_set_folder(getenv("LSLRUN_SAVES") ? getenv("LSLRUN_SAVES") : "lslrun_saves");
     int display = getenv("LSLRUN_DISPLAY") ? atoi(getenv("LSLRUN_DISPLAY")) : 3;   /* as v26 */
     if (!agi_init(&game, &host, display, err, sizeof err)) { fprintf(stderr, "lslrun: %s\n", err); return 1; }
@@ -240,6 +258,7 @@ int main(int argc, char **argv)
         }
         if (next->cycle >= 0)
             while (ticks_this_cycle < next->ticks - now->ticks) {
+                abs_ticks++;
                 agi_tick60();
                 ticks_this_cycle++;
             }
@@ -247,6 +266,7 @@ int main(int argc, char **argv)
     if (!G.error[0] && !G.quit && nrc && rc[nrc - 1].cycle >= 0)
         dump(out, rc[nrc - 1].cycle);
     fclose(out);
+    if (sound_log) fclose(sound_log);
     if (getenv("LSLRUN_SHOT") && !strcmp(getenv("LSLRUN_SHOT"), "end"))
     {
         shot("port_screen_end.ppm");    /* where the replay stopped */

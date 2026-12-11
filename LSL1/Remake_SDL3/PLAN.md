@@ -55,7 +55,8 @@ Remake_SDL3/
     cmds.c           the action commands, pictures and new.room
     objs.c           animated objects: drawing, motion, priority, control
     text.c           text, message boxes, the input line and the parser
-    sound.c          sound timing (output comes in step 5)
+    sound.c          the sound player (PC speaker and Tandy paths)
+    synth.c          makes the samples: Tandy sound chip, PC speaker
     render.c         the game screen: picture, text, message box (EGA so far)
     font.c           loads the 8x8 ROM font file; public domain stand-in
     save.c           saved games (original format), the script, save screens
@@ -77,7 +78,7 @@ compared with the disassembly.
 | 2 | A reference: run the real v2.917 interpreter headless in an emulator (Unicorn), with scripted keys and a fixed clock, and dump its state every cycle | `agisim.py --selftest`: boots, title picture matches, clock, Enter reaches the age check | Done |
 | 3 | Interpreter core: logic bytecode, variables, flags, all commands and tests, rooms, animated objects (movement, cycling, priority, control lines) | `lslrun` (headless) and the emulator run the same keys; variables, flags, objects and the 160x168 buffer are compared after every cycle (`test/lockstep.py`) | In progress: 400+ cycles match |
 | 4 | Text and input: status line, message boxes, typed commands and the parser, menus, inventory, the boss-key screen | Same lockstep, plus screenshots of each mode | Done for all displays. CGA RGB and composite screens are pixel-exact against the original in DOSBox. Hercules screens (rooms, walking, message boxes, the ENTER COMMAND box, menus, inventory, save/restore, age quiz) are dot-for-dot against the original under emulation (`test/lockstep.py --display herc --screen`) |
-| 5 | Sound: PC speaker (one voice) and PCjr/Tandy (three voices + noise) | Tones and timing compared with the original under emulation | |
+| 5 | Sound: PC speaker (one voice) and PCjr/Tandy (three voices + noise) | Tones and timing compared with the original under emulation | Done: every write to the speaker and the chip matches the original, tick for tick (`test/lockstep.py --sound`, PC and Tandy). Pitch checked in the samples |
 | 6 | Save and restore, settings, full screen, release builds for macOS, Windows and Linux | Saves compared with the original's (`test/savecmp.py`), restores checked in lockstep; Brett plays it on his own machines | Save/restore done |
 
 ## Things to decide with Brett along the way

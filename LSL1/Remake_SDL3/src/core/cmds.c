@@ -171,7 +171,43 @@ void game_set_display(int display_type)
     G.display_type = display_type;
     G.var[V_MONITOR] = (uint8_t)display_type;
     text_display_changed(old);
+    save_logic_snapshot();      /* keep each logic's scan start (the table may be from an old save) */
     game_reload();
+}
+
+/* Remake addition (Alt+S): the game goes on as if it had been started on
+ * another machine (0 PC, 2 Tandy). What a Tandy start does differently is
+ * set again the way restoring a game sets it (AGI 2753h area), and the keys
+ * logic 51 maps only on a Tandy (=, + louder, - softer: c38/c39) are added
+ * or taken away. Call it between cycles. */
+void game_set_machine(int m)
+{
+    static const uint16_t tandy_keys[3][2] = { { 61, 38 }, { 45, 39 }, { 43, 38 } };
+    if (m == G.machine)
+        return;
+    sound_stop();                                           /* (on the old hardware) */
+    G.machine = m;
+    G.var[V_COMPUTER] = (uint8_t)m;
+    if (m == 0) {
+        G.var[V_SOUND_TYPE] = 1;
+        flag_reset(F_LOGIC0_FIRST);
+    } else {
+        G.var[V_SOUND_TYPE] = 3;
+        flag_set(F_LOGIC0_FIRST);
+    }
+    int n = 0;
+    for (int i = 0; i < 39 && G.key_map[i][0]; i++) {       /* drop the Tandy keys */
+        int drop = 0;
+        for (int k = 0; k < 3; k++)
+            if (G.key_map[i][0] == tandy_keys[k][0] && G.key_map[i][1] == tandy_keys[k][1]) drop = 1;
+        if (!drop) { G.key_map[n][0] = G.key_map[i][0]; G.key_map[n][1] = G.key_map[i][1]; n++; }
+    }
+    for (int i = n; i < 39; i++) G.key_map[i][0] = G.key_map[i][1] = 0;
+    if (m == 2)
+        for (int k = 0; k < 3 && n < 39; k++, n++) {
+            G.key_map[n][0] = tandy_keys[k][0];
+            G.key_map[n][1] = tandy_keys[k][1];
+        }
 }
 
 /* AGI 6755h: after restoring a game, load and draw again what the script

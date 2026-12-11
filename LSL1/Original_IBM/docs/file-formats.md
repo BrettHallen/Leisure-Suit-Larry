@@ -145,4 +145,4 @@ exist (for example phrasal verbs), and the parser matches the longest one.
 ## Where to look next
 
 * PICTURE and VIEW formats: [GRAPHICS.md](GRAPHICS.md) and `tools/extract_graphics.py`.
-* SOUND: 4-voice PCjr/Tandy note lists; not yet documented.
+* SOUND: 4-voice PCjr/Tandy note lists. See [sound.md](sound.md).

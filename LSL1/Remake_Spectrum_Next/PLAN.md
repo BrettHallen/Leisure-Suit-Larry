@@ -21,7 +21,12 @@
 * Step 2, the views (the sprites), is done: all 1,121 cels of the 151
   views come out byte for byte as `extract_graphics.py` draws them,
   mirrored ones included, and the viewer animates them.
-  Step 3 is the interpreter core.
+* Step 3, the interpreter core, is under way. The title, the age quiz and
+  walking the first streets run in lockstep with the real interpreter
+  (742 cycles of the quiz, and room 11 with Larry walking, match the PC's
+  variables, flags, objects and picture buffer after every cycle). In the
+  model a cycle of Larry walking takes about 50 ms at 28 MHz, screen
+  update included; the game's normal speed is a cycle every 100 ms.
 * One display mode, EGA, and one sound, the Tandy version on the AY chip:
   the best of each for the Next.
 
@@ -117,16 +122,18 @@ Everything is in 8K pages. An unexpanded Next has pages 0-95.
 | 10-11, 14-15 | banks 5 and 7, left alone (esxDOS and NextZXOS) |
 | 16 | `INDEX.BIN` |
 | 18-27 | Layer 2 (320x256, bank 9) |
-| 28-31 | the AGI screen buffer: 160x168, a byte a pixel, visual colour in the low 4 bits and priority in the high 4, as the PC kept it |
-| 34-89 | `RES.BIN`: the whole game (56 pages) |
-| 1-3, 6-9, 12-13, 17, 32-33, 90-95 | free: more program, the objects' saved backgrounds, the sound data, save-game buffer |
+| 28-31 | the AGI screen buffer (160x168, a byte a pixel, visual colour in the low 4 bits and priority in the high 4, as the PC kept it), then the interpreter's state at 6900h-7FFFh: variables, flags, objects, strings, messages |
+| 32 | the flood fill's seeds (mapped in while a picture is drawn) |
+| 33, 17, 12, 13 | what's under the drawn objects (saved to put back as they move) |
+| 34-90 | `RES.BIN`: the whole game, with `AGIDATA.OVL` (57 pages) |
+| 1-3, 6-9, 91-95 | free: more program, the sound data, save-game buffer |
 
 The Z80 sees 64K as eight 8K **slots**. While the game runs:
 
 | Slot | Address | What |
 |---|---|---|
-| 0-3 | 0000h | the screen buffer (26,880 bytes; the rest of the 32K holds the flood fill's seeds). The 48K ROM and bank 5 go back in only during SD card calls |
-| 4-6 | 8000h | the program, its variables (later: 256 vars, 256 flags, strings, 16 objects) and the stack |
+| 0-3 | 0000h | the screen buffer (26,880 bytes) and the interpreter's state (256 variables, 256 flags, 20 objects, strings, messages). The 48K ROM and bank 5 go back in only during SD card calls |
+| 4-6 | 8000h | the program and the stack |
 | 7 | E000h | a window: the resource being read (a picture, a logic, a view: read a byte at a time, moving on to the next page as it goes), or Layer 2 |
 
 The screen buffer is in plain sight all the time, which keeps drawing
@@ -177,9 +184,13 @@ As in Lemmings: decide how to verify before writing much code.
   `extract_graphics.py`'s cels, byte for byte. Drawing with priority (an
   object hidden behind the scenery) comes with the animated objects in
   step 4.
-* **Logic**: unit checks per command in the model first. Later, a headless
-  run of the real AGI (on Unicorn, like `lemsim` in Lemmings) to compare
-  variables, flags and object positions cycle by cycle.
+* **Logic** (`test/lockstep.py`): the real interpreter runs headless
+  under `Original_IBM/tools/agisim.py` (Unicorn) with a key script and
+  records each cycle. The Next's program then runs on the model with the
+  same keys and the same timer ticks: wherever it waits for time or a key
+  (`host.asm`), the check stops it and does what the PC did. After every
+  cycle it compares all the variables (bar the clock), flags, objects and
+  the picture buffer. The desktop remake is checked the same way.
 * **Brett on real hardware** for speed, colours, sound and feel.
 
 ## 7. Steps
@@ -189,7 +200,7 @@ As in Lemmings: decide how to verify before writing much code.
 | 0 | **Done.** The Next sets up the screen, loads your game, checks it and lists what it found |
 | 1 | **Done.** The pictures: a viewer that draws all 43 room pictures (and their priority screens) from your files |
 | 2 | **Done.** The views: animate every view's loops and cels |
-| 3 | The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
+| 3 | **Under way.** The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
 | 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
 | 5 | The parser, inventory, menus, save and restore: the game is playable |
 | 6 | The Tandy sound on the AY |

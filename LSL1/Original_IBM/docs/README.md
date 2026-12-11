@@ -12,6 +12,11 @@
 * [interpreter.md](interpreter.md): the 1987 interpreter itself: timing,
   where it keeps its state, and `agisim.py`, which runs it headless as a
   reference for the remake.
+* [save-format.md](save-format.md): the saved game file format.
+* [game-screen.md](game-screen.md): message boxes, status and input lines,
+  menus and text on EGA, CGA and Hercules.
+* [sound.md](sound.md): the SOUND format and how the player drives the PC
+  speaker and the Tandy sound chip.
 * Run the tools from `../tools/` with Python 3.8 or newer. They read your
   own copy of the game from `../Source1/Game` by default and write results
   to `../extracted/`, which git ignores. Never commit anything from there.

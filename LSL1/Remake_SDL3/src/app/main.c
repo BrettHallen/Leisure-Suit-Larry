@@ -41,6 +41,8 @@
 #include "../core/render.h"
 #include "../core/save.h"
 #include "../core/cmds.h"
+#include "../core/sound.h"
+#include "../core/synth.h"
 
 typedef struct {
     char game_dir[4096];
@@ -48,6 +50,7 @@ typedef struct {
     int mode;
     int square;
     int quiz_cheat;                     /* X answers an age-quiz question (default on) */
+    int tandy;                          /* sound: 0 PC speaker (default), 1 Tandy sound chip */
     char saves[4096];                   /* drive C: of the save screens; empty = pref path/saves */
 } settings;
 
@@ -99,6 +102,8 @@ static void settings_load(void)
             cfg.quiz_cheat = atoi(line + 11) != 0;
         else if (!strncmp(line, "saves=", 6))
             SDL_strlcpy(cfg.saves, line + 6, sizeof cfg.saves);
+        else if (!strncmp(line, "sound=", 6))
+            cfg.tandy = atoi(line + 6) == 1;
         else if (!strncmp(line, "square=", 7))
             cfg.square = atoi(line + 7) != 0;
     }
@@ -110,8 +115,8 @@ static void settings_save(void)
     char txt[12600];
     if (!settings_path[0])
         return;
-    SDL_snprintf(txt, sizeof txt, "game=%s\nfont=%s\nmode=%d\nsquare=%d\nquiz_cheat=%d\nsaves=%s\n", cfg.game_dir,
-                 cfg.font, cfg.mode, cfg.square, cfg.quiz_cheat, cfg.saves);
+    SDL_snprintf(txt, sizeof txt, "game=%s\nfont=%s\nmode=%d\nsound=%d\nsquare=%d\nquiz_cheat=%d\nsaves=%s\n",
+                 cfg.game_dir, cfg.font, cfg.mode, cfg.tandy, cfg.square, cfg.quiz_cheat, cfg.saves);
     file_write(settings_path, txt, strlen(txt));
 }
 
@@ -381,6 +386,7 @@ static uint16_t bios_word(const SDL_KeyboardEvent *k)
 /* The display the game should switch to (v26), and the order Alt+G
  * steps through: EGA, CGA RGB, CGA composite, Hercules. */
 static int want_display = 3;
+static int want_tandy;
 
 static int next_display(int d)
 {
@@ -401,8 +407,11 @@ static void set_game_title(int display)
 {
     static const char *const names[4] = { "CGA composite", "CGA RGB", "Hercules", "EGA" };
     char title[160];
-    SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - %s",
-                 names[display & 3]);
+    if (cfg.tandy)
+        SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - Tandy 1000");
+    else
+        SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - %s, PC speaker",
+                     names[display & 3]);
     SDL_SetWindowTitle(win, title);
 }
 
@@ -432,10 +441,20 @@ static void game_events(void)
              * The game itself doesn't use Alt+G. It takes effect before the
              * next cycle (see play_game). */
             if (e.key.key == SDLK_G && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL)) {
+                skip_text = 1;
+                if (e.key.repeat || want_tandy) break;  /* held down: one step; a Tandy has its own screen */
                 want_display = next_display(want_display);
                 if (want_display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
                     want_display = next_display(want_display);     /* no Hercules letters */
+                break;
+            }
+            /* Remake addition: Alt+S (Option+S) switches between an IBM PC
+             * (PC speaker, the chosen display) and a Tandy 1000 (its 3-voice
+             * sound chip, its 16-colour screen, which looks like EGA, and the
+             * Tandy's keys). The game doesn't use Alt+S. */
+            if (e.key.key == SDLK_S && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL)) {
                 skip_text = 1;
+                if (!e.key.repeat) want_tandy = !want_tandy;
                 break;
             }
             uint16_t w = bios_word(&e.key);
@@ -477,6 +496,56 @@ static uint16_t h_bios_ticks(void *ud)
     return (uint16_t)(SDL_GetTicks() * 182 / 10000);   /* 18.2 ticks a second */
 }
 
+/* ---- sound ----
+ * The player (sound.c) writes to the pretend hardware from the 60 Hz tick;
+ * synth.c turns that into samples, one tick's worth (1/60 s) after each
+ * tick, so sound keeps time with the game. */
+#define AUDIO_RATE 44100
+#define TICK_SAMPLES (AUDIO_RATE / 60)
+static SDL_AudioStream *audio;
+
+static void h_sound(void *ud, int what, int value)
+{
+    (void)ud;
+    if (what == SOUND_CHIP) synth_chip(value);
+    else if (what == SOUND_SPEAKER) synth_speaker(value);
+    else synth_speaker(-1);
+}
+
+static void audio_open(void)
+{
+    SDL_AudioSpec spec = { SDL_AUDIO_S16, 1, AUDIO_RATE };
+    synth_init(AUDIO_RATE);
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        fprintf(stderr, "lsl1: no sound: %s\n", SDL_GetError());
+        return;
+    }
+    audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+    if (!audio) {
+        fprintf(stderr, "lsl1: no sound: %s\n", SDL_GetError());
+        return;
+    }
+    SDL_ResumeAudioStreamDevice(audio);
+}
+
+/* One tick of sound. Kept between 2 and 6 ticks ahead of the speakers:
+ * less and it would break up, more and it would lag. */
+static void audio_tick(void)
+{
+    int16_t buf[TICK_SAMPLES];
+    if (!audio) return;
+    int queued = SDL_GetAudioStreamQueued(audio) / (int)sizeof(int16_t);
+    if (queued > 6 * TICK_SAMPLES) {
+        synth_render(buf, TICK_SAMPLES);     /* (keep the waves going, drop the samples) */
+        return;
+    }
+    do {
+        synth_render(buf, TICK_SAMPLES);
+        SDL_PutAudioStreamData(audio, buf, sizeof buf);
+        queued += TICK_SAMPLES;
+    } while (queued < 2 * TICK_SAMPLES);
+}
+
 /* The original waits for its timer here; so do we, drawing the screen and
  * reading keys while we wait. One call = one 60 Hz tick. The game's time
  * follows the clock, not the drawing: if drawing or the window system made
@@ -499,12 +568,14 @@ static void game_wait(void *ud, int busy)
     if (next_tick > now)
         SDL_DelayPrecise(next_tick - now);
     agi_tick60();
+    audio_tick();
 }
 
 static void run_game(void)
 {
     char err[256];
-    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, game_wait, NULL, NULL, NULL };
+    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, game_wait, h_sound, NULL, NULL };
+    audio_open();
 
     /* The PC's ROM font: the file in settings, else one near the game
      * folder, else the stand-in. */
@@ -517,6 +588,9 @@ static void run_game(void)
     int display = mode_to_display(cfg.mode);
     if (display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
         display = 3;
+    if (cfg.tandy)
+        display = 3;                    /* the Tandy's screen: as EGA */
+    agi_start_machine = cfg.tandy ? 2 : 0;
     want_display = display;
     set_game_title(display);
     SDL_StartTextInput(win);
@@ -537,11 +611,26 @@ static void run_game(void)
         return;
     }
     G.quiz_cheat = cfg.quiz_cheat;
+    want_tandy = cfg.tandy;
+    synth_set_tandy(cfg.tandy);
     while (!G.quit && !G.error[0]) {
+        if (want_tandy != (G.machine == 2) && !G.text_mode) {
+            /* A tune that is playing stops (its flag is set, as when sound
+             * is turned off). Going back to the PC brings back the display
+             * picked before (mode= stays as it was while on the Tandy). */
+            game_set_machine(want_tandy ? 2 : 0);
+            cfg.tandy = want_tandy;
+            synth_set_tandy(cfg.tandy);
+            want_display = want_tandy ? 3 : mode_to_display(cfg.mode);
+            if (want_display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
+                want_display = 3;
+            settings_save();
+            set_game_title(G.display_type);
+        }
         if (want_display != G.display_type && !G.text_mode) {
             game_set_display(want_display);
             want_display = G.display_type;      /* (stays put if HGC_FONT is missing) */
-            cfg.mode = display_to_mode(G.display_type);
+            if (!cfg.tandy) cfg.mode = display_to_mode(G.display_type);
             settings_save();
             set_game_title(G.display_type);
         }

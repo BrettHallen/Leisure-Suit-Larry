@@ -18,6 +18,7 @@
 ;   zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
 
 #include "defs.asm"
+#include "data.asm"
 
             org $8000
 
@@ -164,6 +165,10 @@ copy_pens:
             ld a, F_FONT
             call res_find
             jp c, no_font
+            ld hl, (res_len)        ; (empty: lslconv found none)
+            ld a, h
+            or l
+            jp z, no_font
             ld hl, font
             ld bc, 1024
 copy_font:
@@ -226,7 +231,59 @@ fv_next:
             nextreg $52, BUF_PAGE + 2
             nextreg $53, BUF_PAGE + 3
             call make_rows
-            jp viewer
+            ld a, $FE               ; V held: the picture and view viewer
+            in a, ($FE)
+            bit 4, a
+            jp z, viewer
+            ; fall into the game
+
+; ------------------------------------------------------------------ the game
+
+game:
+            call cls
+            call agi_init
+            jp c, game_stopped
+agi_loop:
+            call agi_cycle
+            call agi_stopped
+            jp z, agi_loop
+game_stopped:
+            ld a, (agi_quit)
+            or a
+            jp z, game_failed
+            call cls
+            ld de, quit_text
+            ld hl, 8
+            ld a, PIC_TOP + 80
+            jp stop_with
+game_failed:
+            call dirty_show
+            ld a, C_RED
+            out ($FE), a
+            ld a, C_YELLOW
+            ld (tx_fg), a
+            xor a
+            ld (tx_bg), a
+            ld hl, 8                ; "Stopped: error E (N)" on the bottom line
+            ld (tx_x), hl
+            ld a, AGI_TOP + 200 + 8
+            ld (tx_y), a
+            ld hl, stopped_text
+            call print
+            ld a, (agi_error)
+            ld l, a
+            ld h, 0
+            call print_num
+            ld hl, about_text
+            call print
+            ld a, (agi_error + 1)
+            ld l, a
+            ld h, 0
+            call print_num
+            ld de, close_text
+            ld hl, (tx_x)
+            ld a, (tx_y)
+            jp stop_with
 
 ; ------------------------------------------------------------------ what can go wrong
 
@@ -727,6 +784,13 @@ rk_done:
 #include "resource.asm"
 #include "picture.asm"
 #include "view.asm"
+#include "agi.asm"
+#include "logic.asm"
+#include "cmds.asm"
+#include "objs.asm"
+#include "text.asm"
+#include "sound.asm"
+#include "host.asm"
 
 title_text:     db "Leisure Suit Larry  -  Spectrum Next", 0
 loading_text:   db "Loading your game...", 0
@@ -751,9 +815,13 @@ too_big_text:   db "RES.BIN is too big for this Next", 0
 no_res_text:    db "Can't read RES.BIN: run lslconv", 0
 short_res_text: db "RES.BIN is shorter than it says", 0
 bad_sum_text:   db "RES.BIN didn't load right (sum)", 0
+quit_text:      db "Thanks for playing.", 0
+stopped_text:   db "Stopped: error ", 0
+about_text:     db " (", 0
+close_text:     db ")", 0
 idx_name:       db "INDEX.BIN", 0
 res_name:       db "RES.BIN", 0
-idx_magic:      db "LSL1IDX", 2
+idx_magic:      db "LSL1IDX", 3
 
 res_pages:  db 0
 pic_count:  db 0

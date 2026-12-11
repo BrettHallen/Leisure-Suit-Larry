@@ -36,6 +36,15 @@ pic_draw:
             ld bc, BUF_SIZE - 1
             ld (hl), $4F
             ldir
+            jp pd_start
+
+; A = a picture: drawn over what the buffer holds (overlay.pic)
+pic_overlay:
+            ld (pd_num), a
+            ld e, T_PICTURE
+            call res_find
+            ret c
+pd_start:
             xor a
             ld (vis_on), a
             ld (pri_on), a
@@ -543,6 +552,7 @@ fill:
             ld a, (fill_mask)
             or a
             ret z
+            nextreg $57, FILL_PAGE  ; the seeds' own page (the picture's comes back at the end)
             ld hl, FILL_STACK
             ld (fs_ptr), hl
             call fs_push
@@ -551,7 +561,7 @@ fl_next:
             ld de, FILL_STACK
             or a
             sbc hl, de
-            ret z
+            jp z, fl_done
             add hl, de
             dec hl
             ld c, (hl)
@@ -630,6 +640,11 @@ fl_below:
             call fl_row
             jp fl_next
 
+fl_done:
+            ld a, (pb_page)
+            nextreg $57, a
+            ret
+
 ; a seed (x, fl_ty) at the start of each stretch the fill can spread to in
 ; the run's length (fl_len) of the row at HL, from x = fl_x
 fl_row:
@@ -669,7 +684,7 @@ fs_push:
             push hl
             ld hl, (fs_ptr)
             ld a, h
-            cp FILL_END >> 8
+            cp FILL_END_H
             jp z, fp_full
             ld (hl), b
             inc hl
@@ -878,6 +893,124 @@ bs_next:
             cp 320 >> 8
             jp nz, bs_column
             ret
+
+; the picture on the screen (show.pic)
+show_picture:
+            xor a
+            jp buf_show
+
+; a box of the buffer onto the screen (its colours): B = x, C = y (a top
+; row past the bottom wraps round, as the PC's rows do), D = the width,
+; E = the height
+show_rect:
+            ld a, d
+            or a
+            ret z
+            ld a, e
+            or a
+            ret z
+            ld a, c
+            cp BUF_H
+            jp c, sr_top_in
+            add a, e                ; (wrapped: only the rows past 255)
+            ret nc
+            ret z
+            ld e, a
+            ld c, 0
+sr_top_in:
+            ld a, c                 ; not past the bottom
+            add a, e
+            jp c, sr_cut
+            cp BUF_H + 1
+            jp c, sr_h_ok
+sr_cut:
+            ld a, BUF_H
+            sub c
+            ld e, a
+sr_h_ok:
+            ld a, b                 ; nor the right
+            cp BUF_W
+            ret nc
+            add a, d
+            jp c, sr_wcut
+            cp BUF_W + 1
+            jp c, sr_w_ok
+sr_wcut:
+            ld a, BUF_W
+            sub b
+            ld d, a
+sr_w_ok:
+            ld a, e
+            ld (sr_h), a
+            ld a, d
+            ld (sr_w), a
+            ld a, c
+            add a, PIC_TOP
+            ld (sr_row), a
+            call buf_addr           ; HL: the first column's top
+            ld a, b
+            ld (sr_x), a
+sr_column:
+            push hl
+            ld a, (sr_x)            ; Layer 2's column 2x
+            ld l, a
+            ld h, 0
+            add hl, hl
+            call l2_column
+            ld d, a
+            ld a, (sr_row)
+            ld e, a
+            pop hl
+            push hl
+            ld bc, BUF_W
+            ld a, (sr_h)            ; (the palette shows priority << 4 | colour as
+            srl a                   ; the colour, so no masking)
+            jp nc, sr_pairs
+            ex af, af'              ; an odd one first
+            ld a, (hl)
+            ld (de), a
+            inc d
+            ld (de), a
+            dec d
+            inc e
+            add hl, bc
+            ex af, af'
+sr_pairs:
+            or a
+            jp z, sr_col_done
+sr_px:
+            ex af, af'              ; two rows at a time
+            ld a, (hl)
+            ld (de), a
+            inc d
+            ld (de), a
+            add hl, bc
+            inc e
+            ld a, (hl)
+            ld (de), a
+            dec d
+            ld (de), a
+            add hl, bc
+            inc e
+            ex af, af'
+            dec a
+            jp nz, sr_px
+sr_col_done:
+            pop hl
+            inc hl
+            ld a, (sr_x)
+            inc a
+            ld (sr_x), a
+            ld a, (sr_w)
+            dec a
+            ld (sr_w), a
+            jp nz, sr_column
+            ret
+
+sr_x:       db 0
+sr_w:       db 0
+sr_h:       db 0
+sr_row:     db 0
 
 ; ------------------------------------------------------------------ the variables
 

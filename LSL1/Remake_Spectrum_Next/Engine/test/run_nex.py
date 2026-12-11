@@ -363,10 +363,14 @@ class Next:
 
 
 def started(build, L):
-    """the program, run to its main loop (the viewer up, waiting for a key)"""
+    """the program, started with V held, run to the viewer's main loop (waiting for a key)"""
     sd = build / "sd" / "LSL1"
     nx = Next(build / "LSL1.NEX", L, sd)
+    nx.keys = {"V"}                     # V held at start: the viewer, not the game
     nx.run(until=lambda: nx.frames >= 2)
+    nx.keys = set()
+    f = nx.frames
+    nx.run(until=lambda: nx.frames >= f + 2)
     return nx
 
 

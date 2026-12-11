@@ -35,6 +35,7 @@ add_library(lslcore STATIC
   src/core/font.c
   src/core/render.c
   src/core/herc.c
+  src/core/synth.c
   src/core/save.c)
 target_include_directories(lslcore PUBLIC src/core)
 if(UNIX AND NOT APPLE)

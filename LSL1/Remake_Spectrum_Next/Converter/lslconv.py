@@ -12,8 +12,9 @@ writes (LSL1/) to the top of the SD card, with LSL1.NEX inside it.
 What it writes (the layout is in FORMAT.md):
 
   LSL1/RES.BIN     every logic, picture, view and sound, plus WORDS.TOK,
-                   OBJECT, the pen shapes from AGIDATA.OVL and the IBM
-                   font's letters 0-127, packed into 8K pages so the Next can keep the
+                   OBJECT, the pen shapes from AGIDATA.OVL, the IBM
+                   font's letters 0-127 and AGIDATA.OVL itself (the PC
+                   interpreter's tables and messages), packed into 8K pages so the Next can keep the
                    whole game in memory and never touch the SD card while
                    you play
   LSL1/INDEX.BIN   where each of them is in RES.BIN
@@ -52,7 +53,7 @@ BIN_LIST = 0x15EF           # (16 words 8000h..0001h just before them: a check i
 IDX_HDR = 0x100
 ENTRY = 5                   # page, offset (2), length (2)
 SLOTS = 256
-VERSION = 2
+VERSION = 3
 
 
 def find_game(path):
@@ -77,13 +78,14 @@ def pens(game):
     return bytes(out)
 
 
-def pack(items):
-    """place each item (bytes) in RES.BIN: returns (data, [(page, offset)])"""
+def pack(items, aligned=()):
+    """place each item (bytes) in RES.BIN: returns (data, [(page, offset)]).
+    The items numbered in `aligned` start a page."""
     out = bytearray()
     where = []
-    for data in items:
+    for i, data in enumerate(items):
         o = len(out) % PAGE
-        if o + len(data) > WINDOW:                      # would run past the second page
+        if (o and i in aligned) or o + len(data) > WINDOW:   # would run past the second page
             out += bytes(PAGE - o)
         where.append((len(out) // PAGE, len(out) % PAGE))
         out += data
@@ -119,10 +121,16 @@ def main():
         if len(f) != 2048:
             raise SystemExit(f"{font}: not an 8x8 font of 256 letters (2048 bytes)")
         items.append(f[:1024])                          # letters 0-127 (type 4, file 3)
-        keys.append((len(TYPES), len(FILES) + 1))
     else:
         print(f"(no {font}: the Next will use its own ROM's letters)")
-    res, where = pack(items)
+        items.append(b"")                               # (an empty file 3)
+    keys.append((len(TYPES), len(FILES) + 1))
+    agidata = Path(agi_resources._find(str(game), "AGIDATA.OVL")).read_bytes()
+    if len(agidata) != PAGE:
+        raise SystemExit("AGIDATA.OVL isn't the v2.917 one lslconv knows (not 8K)")
+    items.append(agidata)                               # the interpreter's tables (type 4, file 4)
+    keys.append((len(TYPES), len(FILES) + 2))
+    res, where = pack(items, aligned={len(items) - 1})
     pages = len(res) // PAGE
 
     idx = bytearray(PAGE)

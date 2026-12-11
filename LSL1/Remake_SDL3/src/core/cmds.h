@@ -17,5 +17,6 @@ int picture_on_screen(void);   /* show.pic has put the picture on the screen */
 /* Remake: change the display (v26: 0 CGA composite, 1 CGA RGB, 2 Hercules,
  * 3 EGA) mid-game and draw the room again. Call between cycles. */
 void game_set_display(int display_type);
+void game_set_machine(int machine);       /* remake: Alt+S, 0 PC or 2 Tandy */
 
 #endif

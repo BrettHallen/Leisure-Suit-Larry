@@ -122,6 +122,10 @@ def main():
                     help='Hercules only: also compare the screen where the run stops, dot for dot '
                          '(writes screen_diff.png in the work folder: red = only the original, '
                          'green = only the port)')
+    ap.add_argument('--machine', default='pc', choices=['pc', 'tandy'],
+                    help='pc (default, -p: PC speaker) or tandy (-t: the 3-voice sound chip)')
+    ap.add_argument('--sound', action='store_true',
+                    help='also compare what both write to the sound hardware, tick by tick')
     ap.add_argument('--seed', nargs='*', default=[], help='saved games to put in both save folders first')
     a = ap.parse_args()
     a.work = os.path.abspath(a.work)
@@ -140,7 +144,11 @@ def main():
                 shutil.copy(f, d)
         env['LSLRUN_SAVES'] = port_saves
     env['LSLRUN_DISPLAY'] = str(DISPLAYS[a.display][1])
-    orig = run_agisim(a.game, a.keys, a.cycles, os.path.join(a.work, 'agisim'), agi_saves, DISPLAYS[a.display][0])
+    env['LSLRUN_MACHINE'] = '2' if a.machine == 'tandy' else '0'
+    if a.sound:
+        env['LSLRUN_SOUND'] = os.path.join(a.work, 'port_sound.txt')
+    args = DISPLAYS[a.display][0] + (' -t' if a.machine == 'tandy' else ' -p')
+    orig = run_agisim(a.game, a.keys, a.cycles, os.path.join(a.work, 'agisim'), agi_saves, args)
     replay = os.path.join(a.work, 'replay.txt')
     write_replay(orig, replay)
     port_out = os.path.join(a.work, 'port.jsonl')
@@ -173,7 +181,45 @@ def main():
     ok = checked == len(full)
     if a.screen:
         ok = screen_compare(a.work) and ok
+    if a.sound:
+        ok = sound_compare(a.work, a.machine, orig[-1]['ticks']) and ok
     return 0 if ok else 1
+
+
+def sound_events(path, pc, last_tick):
+    """(tick, port, value) lines, without what doesn't make sound: the
+    timer set-up (43h 36h), the Tandy's sound enable (61h with 60h), and on
+    a PC the writes to the chip port, which has no chip behind it."""
+    out = []
+    for line in open(path):
+        t, port, v = line.split()
+        t, port, v = int(t), int(port, 16), int(v, 16)
+        if t > last_tick or (port == 0x43 and v != 0xB6):
+            continue
+        if port == 0x61:
+            if v & 0x60:
+                continue
+            v &= 3
+        if pc and port == 0xC0:
+            continue
+        out.append((t, port, v))
+    return out
+
+
+def sound_compare(work, machine, last_tick):
+    pc = machine == 'pc'
+    a = sound_events(os.path.join(work, 'agisim', 'sound.txt'), pc, last_tick)
+    b = sound_events(os.path.join(work, 'port_sound.txt'), pc, last_tick)
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            print('Sound: write %d differs: original tick %d port %02Xh = %02Xh, port tick %d port %02Xh = %02Xh'
+                  % (i, x[0], x[1], x[2], y[0], y[1], y[2]))
+            return False
+    if len(a) != len(b):
+        print('Sound: the original wrote %d times, the port %d' % (len(a), len(b)))
+        return False
+    print('Sound: all %d writes match.' % len(a))
+    return True
 
 
 def screen_compare(work):

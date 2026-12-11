@@ -107,3 +107,66 @@ Ctrl+arrows) and passes everything on to the BIOS. The game reads keys with
 int 16h, from the timer (see Time). `agisim.py` puts keys in through port
 60h and int 9, one at a time: at the start of a cycle, or, while the game
 waits for a key, in place of a timer tick.
+
+## Tables in AGIDATA.OVL
+
+AGIDATA.OVL is exactly 8K, and it is the interpreter's data segment: offset
+xxxx in the file is DS:xxxx. (The Spectrum Next remake keeps it in a page of
+its own for that reason.) Besides the state above, it holds tables the
+interpreter reads all the time. Both remakes read these from the owner's
+file instead of copying them.
+
+| What | Where |
+|---|---|
+| Arrow keys to directions | DS:16A9: pairs of words (BIOS key, direction), a 0 key ends it. 4800h up 1, 4900h 2, 4D00h right 3, 5100h 4, 5000h down 5, 4F00h 6, 4B00h left 7, 4700h 8 |
+| Number keys to directions (Tandy only, AGI 46E8h) | DS:16CD: the same, for '8' 1, '9' 2, '6' 3, '3' 4, '2' 5, '1' 6, '4' 7, '7' 8, '5' 0 (stop) |
+| A step in each direction (0-8) | DS:0A59: x, words (0, 0, 1, 1, 1, 0, -1, -1, -1); DS:0A6B: y (0, -1, -1, 0, 1, 1, 1, 0, -1) |
+| The direction to a place (AGI 16EDh) | DS:0A7D: 3x3 words, row by y (above, level, below), column by x (left, level, right): 8 1 2 / 7 0 3 / 6 5 4 |
+| Loop for each direction | DS:08D5: views with 2 or 3 loops (4 4 0 0 0 4 1 1 1); DS:08DF: views with 4 loops (4 3 0 0 0 2 1 1 1). 4 means "leave the loop as it is" |
+| Each action's handler, argument count and which arguments are variables | DS:061D, 4 bytes each (174 actions) |
+| Each test's handler and argument count | DS:08F5, 4 bytes each (19 tests) |
+| The escape character in messages | DS:0D0D: a backslash, set to '@' while the save and restore screens are up |
+| The interpreter's own messages | DS:05E3 "Press ENTER to quit...", DS:0AA3 the version, DS:0AD3 "Press ENTER to restart...", DS:0C05 "Game paused...", DS:0F77 "Score:%d of %d  ", DS:0F88 "Sound:%s" |
+| Priority of each picture row | DS:1270, built at AGI 55DAh: rows 0-47 are priority 4, then 12 rows each for 5 to 14 |
+
+## Found while building the desktop remake
+
+* **Speed 0.** The cycle wait (7EB1h) waits at least one 60 Hz tick per
+  cycle, so even at speed 0 the game runs at most 60 cycles a second and
+  keys still come in.
+* **Machine type** (DS:1126) changes more than sound. Switches: `-p` gives
+  0 (PC), `-t` 2 (Tandy), `-s` 8 (PS/2). v20 is the computer type and v22
+  the sound type (1 on a PC, 3 otherwise). On a Tandy the number keys move
+  ego too (46E8h, table DS:16CD: the digit keys '1'-'9' as directions).
+  LSL1's logic 51 also maps `=` and `+` (c38) and `-` (c39) on a Tandy, and
+  logic 0 turns them into sound volume changes (v23). The CGA colour
+  mapping of text and views (77AAh, 5857h) only happens on machine 0.
+* **Sound timing** (7ECFh start, 7F55h tick from the 60 Hz timer, 7FFAh
+  stop, 809Bh voice out). The game waits on the flag a sound sets when it
+  ends, so the end time matters. On machine 0 and 8 only voice 0 plays and
+  counts. The whole player is in [sound.md](sound.md).
+* **add.to.pic** (2D52h) builds the cel in an object record of its own
+  (DS:0EAC), cleared first, so its number is 0. It is placed like a
+  normal object (fix position) before it is drawn into the picture.
+* **Sprites over control lines** keep the control (priority 0-2) nibble of
+  the picture.
+* **new.room** (1792h) stops the sound, forgets objects, flushes keys,
+  resets the script and forgets every logic but logic 0. Then the trace
+  logic is loaded without being recorded (182Bh).
+* **show.obj** (5E13h) turns script recording off while it shows the view.
+* Saved games: see [save-format.md](save-format.md). Text, boxes and input
+  on each display: see [game-screen.md](game-screen.md).
+
+### agisim.py additions
+
+* `--args -h` runs the Hercules driver (agisim flips port 3BAh bit 7 so the
+  driver's card check passes).
+* `--dump` also writes `vram.bin` (the screen: 32 KB from segment [DS:1367]
+  on Hercules, else 16 KB at B800h) and `hercbuf.bin`. The final record says
+  whether the game was waiting for a key.
+* `--dump` also writes `sound.txt`: every write to the sound ports (C0h,
+  42h, 43h, 61h) with its timer tick.
+* `--save-dir DIR` is where the game's saves go (drive C:, directory
+  \SIERRA). int 21h 4Eh and 57h are handled.
+* The menu and inventory event wait (453Eh) counts as a key wait, like
+  4620h, 45DCh and 1D71h.

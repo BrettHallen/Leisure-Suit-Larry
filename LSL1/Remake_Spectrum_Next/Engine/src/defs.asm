@@ -19,14 +19,18 @@
 ;   0, 4, 5    the program            10-11, 14-15  banks 5 and 7 (left alone)
 ;   16         INDEX.BIN              18-27         Layer 2 (320x256, bank 9)
 ;   28-31      the AGI screen buffer  34-89         RES.BIN: the whole game (56 pages)
-;   1-3, 6-9, 12-13, 17, 32-33, 90-95: free for the interpreter's own tables later
+;   32         the flood fill's seeds 33            objects' saved backgrounds
+;   1-3, 6-9, 12-13, 17, 90-95: free
 
 BUF         EQU $0000
 BUF_W       EQU 160
 BUF_H       EQU 168
 BUF_SIZE    EQU BUF_W * BUF_H       ; 26880 (6900h)
-FILL_STACK  EQU BUF + BUF_SIZE      ; the flood fill's seeds (x, y), to the end of slot 3
-FILL_END    EQU $8000
+DATA        EQU BUF + BUF_SIZE      ; the interpreter's variables (6900h-7FFFh, data.asm)
+DATA_END    EQU $8000
+FILL_PAGE   EQU 32                  ; the flood fill's seeds (x, y), a page at WINDOW
+FILL_STACK  EQU WINDOW
+FILL_END_H  EQU 0                   ; (the seeds end at 10000h)
 WINDOW      EQU $E000
 STACK_TOP   EQU $DE00
 
@@ -48,7 +52,8 @@ T_PICTURE   EQU 1
 T_VIEW      EQU 2
 T_FILE      EQU 4
 F_PENS      EQU 2               ; file 2: the pen shapes (128 bytes)
-F_FONT      EQU 3               ; file 3: the IBM font's letters 0-127 (1024 bytes; may be missing)
+F_FONT      EQU 3               ; file 3: the IBM font's letters 0-127 (1024 bytes; may be empty)
+F_AGIDATA   EQU 4               ; file 4: AGIDATA.OVL (8K, a page of its own)
 
 ; ------------------------------------------------------------------ the Next
 

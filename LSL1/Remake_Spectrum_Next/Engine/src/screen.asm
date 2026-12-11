@@ -17,13 +17,17 @@
 set_palette:
             nextreg $43, $10      ; Layer 2's first palette, auto-increment
             nextreg $40, 0
-            ld hl, ega_pal
+            ld c, 16                ; all 256: colour N is ega_pal's N mod 16, so a
+sp_again:                           ; buffer byte (priority << 4 | colour) can go
+            ld hl, ega_pal          ; straight to the screen
             ld b, 32
 sp_loop:
             ld a, (hl)
             nextreg $44, a
             inc hl
             djnz sp_loop
+            dec c
+            jp nz, sp_again
             ret
 
 ; RRRGGGBB, then the blue's lowest bit (9-bit colours)
