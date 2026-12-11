@@ -254,7 +254,7 @@ void render_game(screen *s, const uint8_t font[256][8])
     const drv_tables *t = &G.tables;
 
     cga = 0;
-    if (!G.text_mode && G.machine == 0 && G.display_type <= 1)
+    if (!G.text_mode && G.display_type <= 1)
         cga = G.display_type == 0 ? 1 : 2;
     white = cga ? 3 : 15;
     screen_init(s, cga == 1 ? DM_CGA_COMP : cga == 2 ? DM_CGA_RGB : DM_EGA);

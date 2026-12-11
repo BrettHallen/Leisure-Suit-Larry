@@ -62,3 +62,18 @@ folder. The remake's `test/savecmp.py` compares a save from the remake with
 one from the original at the same moment: no differences apart from v8 and
 pointers. `test/lockstep.py --saves DIR` then restores each file in both
 and checks they run the same, cycle by cycle, both ways round.
+
+## Found while building the Spectrum Next remake
+
+* The script starts switched off (DS:1703 = 0) with a size of 50
+  (DS:0141). Its buffer is made by the first new.room (or script.size)
+  after a size is set, and only once. LSL1's logic 0 sets script.size(144).
+  Adding to a full script is error 11.
+* An add.to.pic takes four entries: (5, 0), then (view, loop), (cel, x),
+  (y, priority), each pair in that order.
+* An object's blit pointer (+14h in block 2) can stay set after the object
+  is erased: the PC doesn't clear it. The remakes keep it 0 when the object
+  isn't drawn. Restoring doesn't use it, so saves still go both ways.
+* The Next's check also covered the screens' other paths: "There are no
+  games to restore", "There is no directory named", Esc, and picking a game
+  with the arrow keys (they wrap round). They match the real interpreter.

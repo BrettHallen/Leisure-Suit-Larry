@@ -31,6 +31,7 @@ E_ITEM      EQU 11              ; an inventory item out of range
 E_STRING    EQU 12              ; a string out of range
 E_DIV       EQU 13              ; a division by 0
 E_BLIT      EQU 14              ; no room left to save what's under objects
+E_SCRIPT    EQU 16              ; the script is full (error 11 on the PC; B: script.size)
 E_NO_KEY    EQU 15              ; (the checks) waiting for a key that never came
 
 ; A = the error, B = what it was about: noted, if it's the first
@@ -74,6 +75,9 @@ agi_init:
             ret c
             call items_init
             ret c
+            ld a, OV_SAVE           ; saved games: DS as it starts
+            ld hl, OVS_INIT
+            call ov_enter
             ld a, 3
             ld (tick60), a
             xor a

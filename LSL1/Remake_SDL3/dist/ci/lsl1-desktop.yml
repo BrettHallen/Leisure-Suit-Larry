@@ -1,0 +1,94 @@
+# Builds the LSL1 desktop remake (LSL1/Remake_SDL3) for macOS, Windows and
+# Linux and packs each for players (LSL1/Remake_SDL3/dist/package.sh).
+# Runs on a push that touches it, by hand, and on a version tag (lsl1-v*),
+# where it also publishes a GitHub Release. No game files are used or
+# included: the remake reads the player's own at run time, and the guard
+# step refuses to publish if any appear. The IBM EGA ROM font
+# (LSL1/Original_IBM/ibm-ega__8x8.bin) goes in each download.
+#
+# To use it, copy this file to .github/workflows/lsl1-desktop.yml.
+name: lsl1-desktop
+
+on:
+  push:
+    paths: ["LSL1/Remake_SDL3/**", ".github/workflows/lsl1-desktop.yml"]
+    tags: ["lsl1-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, name: macos}               # (one app for Apple silicon and Intel, macOS 11+)
+          - {os: windows-latest, name: windows}
+          - {os: ubuntu-22.04, name: linux}               # (the older glibc: runs on more Linuxes)
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: LSL1/Remake_SDL3
+    steps:
+      - uses: actions/checkout@v6
+      - name: SDL's build needs (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libegl1-mesa-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev \
+            libpipewire-0.3-dev libdbus-1-dev libudev-dev libdecor-0-dev wayland-protocols
+      - name: Version
+        run: |
+          v=${GITHUB_REF_NAME#lsl1-}
+          [[ $GITHUB_REF == refs/tags/* ]] || v="dev-${GITHUB_SHA::7}"
+          echo "LSL_VERSION=$v" >> "$GITHUB_ENV"
+      - name: Configure (SDL 3 is downloaded and built in, statically)
+        run: |
+          mac=()
+          [ "$RUNNER_OS" = macOS ] && mac=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLSL_VERSION="$LSL_VERSION" "${mac[@]}"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Runs
+        run: |
+          exe=$(find build -name lsl1.exe -o -path '*lsl1.app/Contents/MacOS/lsl1' -o -path build/lsl1 | head -1)
+          echo "$exe"
+          "$exe" --version
+          [ "$RUNNER_OS" != macOS ] || lipo -archs "$exe" | grep -q 'x86_64 arm64\|arm64 x86_64'     # (both kinds of Mac)
+      - name: Headless checks build
+        run: test -n "$(find build -name 'lslrun*' -type f | head -1)"
+      - name: Pack
+        run: bash dist/package.sh build out ${{ matrix.name }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lsl1-sdl3-${{ matrix.name }}
+          path: LSL1/Remake_SDL3/out/*
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/lsl1-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Guard (no game files anywhere, only the expected downloads)
+        run: |
+          set -e
+          [ "$(ls assets | LC_ALL=C sort | tr '\n' ' ')" = "lsl1-sdl3-linux.tar.gz lsl1-sdl3-macos.zip lsl1-sdl3-windows.zip " ]
+          inside=$( (unzip -Z1 assets/lsl1-sdl3-macos.zip; unzip -Z1 assets/lsl1-sdl3-windows.zip;
+                     tar -tzf assets/lsl1-sdl3-linux.tar.gz) |
+                   grep -iE '(^|/)(logdir|picdir|viewdir|snddir|object|words\.tok|vol\.[0-9]+|[^/]*\.ovl|hgc_font|[^/]*\.bin)$' |
+                   grep -v '/ibm-ega__8x8\.bin$' || true)      # (the ROM font is meant to be there)
+          if [ -n "$inside" ]; then echo "Game files in the downloads:"; echo "$inside"; exit 1; fi
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" assets/* --title "Leisure Suit Larry 1 desktop remake ${GITHUB_REF_NAME#lsl1-}" --generate-notes

@@ -3,7 +3,7 @@
 the same keys, and compare their state at the start of every cycle.
 
 TL;DR:
-    python3 test/lockstep.py --game ../Original_IBM/Source1/Game \
+    python3 test/lockstep.py --game ../Original_IBM/Game_Files/Game \
         --keys "{wait 60}{enter}{wait 60}30{enter}" --cycles 200
 
 What is compared: all 256 variables, all 256 flags and every animated
@@ -108,7 +108,7 @@ def compare(a, c):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--game', default=os.path.join(ROOT, '..', 'Original_IBM', 'Source1', 'Game'))
+    ap.add_argument('--game', default=os.path.join(ROOT, '..', 'Original_IBM', 'Game_Files', 'Game'))
     ap.add_argument('--keys', default='', help='agisim key script')
     ap.add_argument('--cycles', type=int, default=100, help='cycles to run after the keys')
     ap.add_argument('--lslrun', default=os.path.join(ROOT, 'build', 'lslrun'))

@@ -56,6 +56,21 @@ Each tick, for each voice that is still active:
 When no voices are left, or flag 9 (sound on) is off, the player stops
 (7FFAh) and sets the done flag.
 
+## Turning sound off and on (F2, Ctrl+S)
+
+* Flag 9 is "sound on". LSL1 maps F2 and Ctrl+S to controller 2, which
+  flips it.
+* When the flag is off, the next tick (7F55h) stops the player (7FFAh):
+  the speaker or chip goes quiet and the sound's done flag is set, as if
+  the tune had ended. The game carries on as if it had.
+* Turning the flag back on doesn't bring that tune back. Nothing plays
+  until the game starts a new sound. On the title screen that is soon,
+  because the title logic starts its tune again when the last one ends.
+  Elsewhere a tune that was cut off stays off.
+* Checked under emulation: Ctrl+S off and on at the title, PC and Tandy,
+  with the same writes to the sound hardware in the original and the
+  remake.
+
 ## Volume (809Bh)
 
 * Attenuation 15 is sent as it is (off).

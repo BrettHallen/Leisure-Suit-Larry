@@ -29,7 +29,9 @@ msg_buf     EQU G_SCRATCH + OBJ_SIZE            ; a message, decoded (logic.asm)
 msg_buf2    EQU msg_buf + 512                   ; another, for %m in a message
 fmt_buf     EQU msg_buf2 + 512                  ; a message formatted for the screen (text.asm)
 FMT_SIZE    EQU 1000
-G_END       EQU fmt_buf + FMT_SIZE
+parse_buf   EQU fmt_buf + FMT_SIZE              ; the line typed, tidied for the parser (text.asm)
+word_at     EQU parse_buf + 80                  ; where each word typed starts in it (10 words)
+G_END       EQU word_at + 20
 
 ; an object (2Bh bytes, laid out as the PC's: Remake_SDL3/src/core/agi.h)
 OBJ_SIZE    EQU $2B
@@ -124,6 +126,7 @@ V_COMPUTER  EQU 20
 V_WIN_TIME  EQU 21
 V_SOUND     EQU 22
 V_INPUT_LEN EQU 24
+V_SEL_ITEM  EQU 25
 V_MONITOR   EQU 26
 
 F_EGO_WATER EQU 0
@@ -133,9 +136,12 @@ F_EGO_TOUCH EQU 3
 F_PARSED    EQU 4
 F_NEW_ROOM  EQU 5
 F_RESTART   EQU 6
+F_SCRIPT_BLOCKED EQU 7
 F_SOUND     EQU 9
 F_LOGIC0    EQU 11
 F_RESTORED  EQU 12
+F_INV_SELECT EQU 13
+F_MENU      EQU 14
 F_NO_CLOSE  EQU 15
 
 ; the events (logic.asm)
@@ -148,5 +154,13 @@ BLIT_PAGE1  EQU 33
 BLIT_PAGE2  EQU 17
 BLIT_PAGE3  EQU 12
 BLIT_PAGE4  EQU 13
+SAVE_PAGE   EQU 8               ; saved games' data (ov_save.asm), at WINDOW:
+SV_DS       EQU $0000           ;   DS:0000-05E2 as the PC's (block 1 of a save is DS:0002-05E2)
+SV_SCRIPT   EQU $0600           ;   the script (DS:16FD), 2 bytes an entry, 256 at most
+SV_OBJS     EQU $0800           ;   the objects (block 2)
+SV_OBJECT   EQU $0C00           ;   OBJECT after its header, rooms put in (block 3)
+SV_LOGICS   EQU $1000           ;   the logics and where each starts (block 5; DS:097D, 1028 bytes)
+SV_FILE     EQU $1500           ;   esxDOS's names, headers and stat
+KEEP_PAGE   EQU 92              ; 92-95: the screen buffer kept (show.obj)
 PIC_W       EQU 160
 PIC_H       EQU 168

@@ -16,7 +16,10 @@ fi
 mkdir -p build
 rm -f build/LSL1.NEX
 zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
-python3 tools/make_nex.py build/main.bin build/LSL1.NEX
+python3 tools/map_labels.py build/main.map build/labels.asm     # (for the overlays: src/ovl.asm)
+zxbasm --zxnext src/ov_menu.asm -o build/ov_menu.bin -M build/ov_menu.map
+zxbasm --zxnext src/ov_save.asm -o build/ov_save.bin -M build/ov_save.map
+python3 tools/make_nex.py build/main.bin build/LSL1.NEX 6=build/ov_menu.bin 7=build/ov_save.bin
 if [ -d build/sd/LSL1 ]; then                     # (lslconv's default output: the SD card's folder)
     cp build/LSL1.NEX build/sd/LSL1/
 fi

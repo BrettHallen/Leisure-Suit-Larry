@@ -1994,17 +1994,17 @@ add_to_pic:
             ld a, 5                 ; AGI 2D5Eh: in the script
             ld c, 0
             call script_add
+            ld a, (c_args + 1)      ; (view, loop), (cel, x), (y, priority)
+            ld c, a
             ld a, (c_args)
-            ld c, a
-            ld a, (c_args + 1)
             call script_add
-            ld a, (c_args + 2)
-            ld c, a
             ld a, (c_args + 3)
-            call script_add
-            ld a, (c_args + 4)
             ld c, a
+            ld a, (c_args + 2)
+            call script_add
             ld a, (c_args + 5)
+            ld c, a
+            ld a, (c_args + 4)
             call script_add
             ld ix, G_SCRATCH        ; DS:0EAC: an object of its own, number 0
             push ix

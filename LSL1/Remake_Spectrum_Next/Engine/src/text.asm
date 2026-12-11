@@ -277,7 +277,9 @@ wf_not_sp:
             jp z, wf_s
             cp 'o'
             jp z, wf_o
-            jp wf_text              ; (%w: with the parser; others: nothing)
+            cp 'w'
+            jp z, wf_w
+            jp wf_text              ; (others: nothing)
 wf_letter:
             call wf_put
             ld a, (wf_col)
@@ -362,6 +364,22 @@ wf_g_none:
             ld (msg_dst), hl
             ld hl, msg_buf2
             call wf_insert
+            pop hl
+            jp wf_text
+wf_w:                               ; %w: a word of the line typed (1-10)
+            push hl
+            ld a, (wf_num)
+            dec a
+            cp 10
+            jp nc, wfw_none
+            ld b, a                 ; (only up to the words typed + 1)
+            ld a, (n_words)
+            cp b
+            jp c, wfw_none
+            ld a, b
+            call word_text
+            call wf_insert
+wfw_none:
             pop hl
             jp wf_text
 wf_s:                               ; %s: a string
@@ -634,6 +652,17 @@ tp_until:   dw 0
 ; AGI 1D96h: HL = a message, B = row, C = column, A = width (FFh: the
 ; middle, 30): formatted and in a box on the screen
 window_open_at:
+            push af                 ; (what was drawn before it goes up first, so
+            push bc                 ; the box is over it, as on the PC)
+            push de
+            push hl
+            push ix
+            call dirty_show
+            pop ix
+            pop hl
+            pop de
+            pop bc
+            pop af
             push bc
             cp $FF
             jp nz, wo_w
@@ -653,6 +682,7 @@ wo_lines:
             ld (win_lines), a
             ld a, (fmt_width)
             ld (win_width), a
+wo_place:                           ; (win_lines, win_width set: ov_save.asm)
             ld a, b                 ; the row: given, or the middle (DS:0D1F)
             cp $FF
             jp nz, wo_row
@@ -717,7 +747,13 @@ wo_col:
             ld a, (text_mode)
             or a
             ret nz                  ; (no box on the text screen)
-            ; white, a red frame one pixel in (AGI 54C8h)
+            ld a, C_RED
+            call win_box
+            jp wo_words
+; AGI 54C8h: the box (win_x, win_y, win_w, win_h) in white with a frame
+; one pixel in, in colour A (red for a message, black for a menu)
+win_box:
+            ld (wb_frame), a
             ld a, (win_x)
             ld l, a
             ld h, 0
@@ -764,8 +800,8 @@ wo_col:
             dec hl
             dec hl
             dec hl
-            call wb_down
-            ; the text: black on white
+            jp wb_down
+wo_words:   ; the text: black on white
             ld a, C_BLACK
             ld (tx_fg), a
             ld a, C_WHITE
@@ -819,7 +855,7 @@ wb_across:
             inc hl
             inc hl
             ld d, 1
-            ld a, C_RED
+            ld a, (wb_frame)
             jp fill_rect
 ; and two dots wide down from row E at column HL (the height less 4)
 wb_down:
@@ -827,7 +863,7 @@ wb_down:
             sub 4
             ld d, a
             ld bc, 2
-            ld a, C_RED
+            ld a, (wb_frame)
             jp fill_rect
 
 ; A = the box's top row on Layer 2
@@ -890,6 +926,7 @@ win_x:      db 0
 win_y:      db 0
 win_w:      db 0
 win_h:      db 0
+wb_frame:   db 0
 wb_x:       dw 0
 wb_w:       dw 0
 
@@ -1421,9 +1458,353 @@ kwe_next:
 
 ; ------------------------------------------------------------------ the parser (step 5)
 
-; AGI 18ACh: HL = a line typed: its words (not yet: nothing is understood)
-parse_line:
+; A = a word's number (0-9): HL = it as typed ("" if there's none)
+word_text:
+            cp 10
+            jp nc, wt_none
+            add a, a
+            ld l, a
+            ld h, 0
+            ld de, word_at
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            or h
+            ret nz
+wt_none:
+            ld hl, wt_empty
             ret
+wt_empty:   db 0
+
+; AGI 18ACh: HL = a line typed: its words, looked up in WORDS.TOK, into
+; G_WORDS (n_words of them), and f2 set. A word it doesn't know: v9 = its
+; place (from 1), and f2 set so the game can say so.
+parse_line:
+            push hl
+            ld hl, word_at          ; (clears G_WORDS too? the PC clears both)
+            ld b, 20
+            xor a
+pl_clear:
+            ld (hl), a
+            inc hl
+            djnz pl_clear
+            ld hl, G_WORDS
+            ld b, 20
+pl_clear2:
+            ld (hl), a
+            inc hl
+            djnz pl_clear2
+            pop hl
+            call parse_prepare
+            xor a
+            ld (pl_n), a
+            ld hl, parse_buf
+pl_word:
+            ld a, (hl)
+            or a
+            jp z, pl_done
+            ld a, (pl_n)
+            cp 10
+            jp nc, pl_done
+            ld (pl_start), hl
+            call parse_word         ; DE = its number, carry if not known
+            jp c, pl_unknown
+            ld a, d
+            or e
+            jp z, pl_word           ; (one to leave out: "a", "the" and so on)
+            push hl
+            ld a, (pl_n)
+            add a, a
+            ld l, a
+            ld h, 0
+            push hl
+            ld bc, G_WORDS
+            add hl, bc
+            ld (hl), e
+            inc hl
+            ld (hl), d
+            pop hl
+            call pl_note_start
+            ld hl, pl_n
+            inc (hl)
+            pop hl
+            jp pl_word
+pl_unknown:
+            ld a, (pl_n)
+            add a, a
+            ld l, a
+            ld h, 0
+            call pl_note_start
+            ld a, (pl_n)
+            inc a
+            ld (G_VARS + V_UNKNOWN), a
+            jp pl_input
+pl_done:
+            ld a, (pl_n)
+            or a
+            ret z
+pl_input:
+            ld (n_words), a
+            ld a, 1
+            ld (G_FLAGS + F_INPUT), a
+            ret
+pl_note_start:                      ; HL = 2 * the word's place: word_at[] = its start
+            ld bc, word_at
+            add hl, bc
+            ld bc, (pl_start)
+            ld (hl), c
+            inc hl
+            ld (hl), b
+            ret
+
+; AGI 199Dh: HL = the line: into parse_buf with one space between words and
+; no punctuation (the separators DS:0C5F and the letters dropped DS:0C6D)
+parse_prepare:
+            ld a, (ds_page)
+            nextreg $57, a
+            ld de, parse_buf
+pp_skip:
+            ld a, (hl)
+            or a
+            jp z, pp_end
+            call pp_sep
+            jp z, pp_skip_one
+            call pp_drop
+            jp nz, pp_word
+pp_skip_one:
+            inc hl
+            jp pp_skip
+pp_word:
+            ld a, (hl)
+            or a
+            jp z, pp_end
+            call pp_sep
+            jp z, pp_gap
+            call pp_drop
+            call nz, pp_put
+            inc hl
+            jp pp_word
+pp_gap:
+            ld a, ' '
+            call pp_put
+            jp pp_skip
+pp_end:
+            ld a, e                 ; a space at the end goes
+            cp parse_buf & 255
+            jp nz, pp_trim
+            ld a, d
+            cp parse_buf >> 8
+            jp z, pp_zero
+pp_trim:
+            dec de
+            ld a, (de)
+            cp ' '
+            jp z, pp_zero
+            inc de
+pp_zero:
+            xor a
+            ld (de), a
+            ret
+pp_put:                             ; A into parse_buf, if there's room (78 letters)
+            push hl
+            ld hl, parse_buf + 78
+            or a
+            sbc hl, de
+            pop hl
+            ret z
+            ret c
+            ld (de), a
+            inc de
+            ret
+pp_sep:                             ; Z if (HL) is a separator
+            push hl
+            ld hl, WINDOW + $0C5F
+            jp pp_in
+pp_drop:                            ; Z if (HL) is a letter to drop
+            push hl
+            ld hl, WINDOW + $0C6D
+pp_in:
+            ld b, a
+pp_look:
+            ld a, (hl)
+            or a
+            jp z, pp_no
+            cp b
+            jp z, pp_yes
+            inc hl
+            jp pp_look
+pp_no:
+            or 1
+pp_yes:
+            ld a, b
+            pop hl
+            ret
+
+; AGI 1A6Bh: HL = a word in parse_buf: the longest entry in WORDS.TOK that
+; matches it (whole words only). DE = its number (0: one to leave out),
+; HL past it (the space after it becomes the word's end). Carry if it isn't
+; known: then the word is ended there.
+parse_word:
+            ld (pw_in), hl
+            ld a, (hl)
+            call pw_lower
+            sub 'a'
+            cp 26
+            jp nc, pw_unknown
+            ld (pw_letter), a
+            ld de, 0
+            ld (pw_end), de         ; (none found yet)
+            inc hl                  ; "a" and "i" on their own: 0
+            ld a, (hl)
+            cp ' '
+            jp z, pw_short
+            or a
+            jp nz, pw_look
+pw_short:
+            ld a, (pw_letter)
+            cp 'a' - 'a'
+            jp z, pw_ai
+            cp 'i' - 'a'
+            jp nz, pw_look
+pw_ai:
+            ld a, (hl)
+            or a
+            jp z, pw_ai_end
+            inc hl
+pw_ai_end:
+            ld (pw_end), hl
+            ld (pw_found), de
+pw_look:
+            push hl
+            ld e, T_FILE            ; WORDS.TOK: where the letter's words start
+            xor a
+            call res_find
+            pop hl
+            jp c, pw_unknown
+            ld a, (pw_letter)
+            add a, a
+            ld e, a
+            ld d, 0
+            call res_seek
+            call res_byte
+            ld d, a
+            call res_byte
+            ld e, a
+            or d
+            jp z, pw_unknown
+            call res_seek
+            ld hl, (pw_in)          ; HL: the letters matched so far
+            ld c, 0                 ; C: how many
+pw_entry:
+            call pw_byte            ; the letters it shares with the word before
+            jp c, pw_out
+            cp c
+            jp c, pw_out            ; fewer than matched: no more can match
+            jp nz, pw_skip_word     ; more: not this one
+pw_letters:
+            call pw_byte
+            jp c, pw_out
+            ld b, a
+            ld a, (hl)
+            call pw_lower
+            xor $7F
+            xor b
+            and $7F
+            ld a, b
+            jp nz, pw_skip_rest     ; a different letter
+            inc hl
+            inc c
+            bit 7, b
+            jp z, pw_letters
+            ld a, (hl)              ; its last letter: a whole word here?
+            or a
+            jp z, pw_whole
+            cp ' '
+            jp nz, pw_skip_num
+            inc hl
+            ld (pw_end), hl
+            dec hl
+            jp pw_number
+pw_whole:
+            ld (pw_end), hl
+pw_number:
+            call pw_byte
+            ld d, a
+            call pw_byte
+            ld e, a
+            ld (pw_found), de
+            jp pw_next
+pw_skip_rest:                       ; A: the last byte read
+            bit 7, a
+            jp nz, pw_skip_num
+pw_skip_word:
+            call pw_byte
+            jp c, pw_out
+            bit 7, a
+            jp z, pw_skip_word
+pw_skip_num:
+            call pw_byte
+            call pw_byte
+pw_next:
+            ld a, (hl)              ; the end of the word typed: done
+            or a
+            jp nz, pw_entry
+pw_out:
+            ld hl, (pw_end)
+            ld a, h
+            or l
+            jp z, pw_unknown
+            ld a, (hl)              ; more after it: the space before ends this word
+            or a
+            jp z, pw_found_it
+            dec hl
+            ld (hl), 0
+            inc hl
+pw_found_it:
+            ld de, (pw_found)
+            or a
+            ret
+pw_unknown:                         ; AGI 1BC7h
+            ld hl, (pw_in)
+pw_u_look:
+            ld a, (hl)
+            or a
+            jp z, pw_u_end
+            cp ' '
+            jp z, pw_u_end
+            inc hl
+            jp pw_u_look
+pw_u_end:
+            ld (hl), 0
+            scf
+            ret
+pw_byte:                            ; A = WORDS.TOK's next byte; carry at its end
+            push hl
+            ld hl, (pb_left)
+            ld a, h
+            or l
+            pop hl
+            scf
+            ret z
+            call res_byte
+            or a
+            ret
+pw_lower:
+            cp 'A'
+            ret c
+            cp 'Z' + 1
+            ret nc
+            add a, 32
+            ret
+
+pl_n:       db 0
+pl_start:   dw 0
+pw_in:      dw 0
+pw_end:     dw 0
+pw_found:   dw 0
+pw_letter:  db 0
 
 ; ------------------------------------------------------------------ the text's state
 
@@ -1434,6 +1815,7 @@ status_on:  db 0                    ; DS:05D9
 status_row: db 0                    ; DS:05DB
 input_row:  db 0                    ; DS:05D5
 pic_row:    db 0                    ; DS:05DD
+pic_end:    db 0                    ; DS:05DF: pic_row + 21 (configure.screen)
 text_escape: db 0                   ; DS:0D0D
 line_len:   db 0                    ; DS:0FF0
 line_buf:   ds 41                   ; DS:0F9C: the input line

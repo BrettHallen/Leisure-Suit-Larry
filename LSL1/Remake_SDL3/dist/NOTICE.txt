@@ -1,0 +1,13 @@
+This program is a remake of the interpreter of Leisure Suit Larry in the
+Land of the Lounge Lizards (Sierra On-Line, 1987). It contains no part of
+the game: it plays the files of a copy you own.
+
+It uses SDL 3 (zlib licence, see LICENSES/SDL3-zlib.txt).
+
+ibm-ega__8x8.bin is the 8x8 letters of the IBM EGA card's ROM, the
+letters the original game's text used (from the romfont collection,
+github.com/spacerace/romfont).
+
+The look-alike 8x8 font is font8x8_basic by Daniel Hepper
+(github.com/dhepper/font8x8), public domain, based on Marcel Sondaar's
+public domain copy of the IBM VGA font.

@@ -10,6 +10,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
+set(LSL_VERSION "dev" CACHE STRING "The version the game says it is (--version)")
 
 if(MSVC)
   add_compile_options(/W3 /D_CRT_SECURE_NO_WARNINGS)
@@ -64,9 +65,24 @@ if(LSL_BUILD_GAME)
     FetchContent_MakeAvailable(SDL3)
   endif()
 
-  add_executable(lsl1 WIN32 MACOSX_BUNDLE src/app/main.c)
+  # The app icon (icon/make_icons.py makes these from the title screen):
+  # AppIcon.icns into lsl1.app/Contents/Resources on a Mac, lsl1.ico
+  # through lsl1.rc into the .exe on Windows.
+  set(LSL_ICON ${CMAKE_CURRENT_SOURCE_DIR}/icon/AppIcon.icns)
+  set_source_files_properties(${LSL_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set(LSL_APP_SOURCES src/app/main.c)
+  if(APPLE)
+    list(APPEND LSL_APP_SOURCES ${LSL_ICON})
+  elseif(WIN32)
+    list(APPEND LSL_APP_SOURCES icon/lsl1.rc)
+  endif()
+  add_executable(lsl1 WIN32 MACOSX_BUNDLE ${LSL_APP_SOURCES})
   target_link_libraries(lsl1 lslcore SDL3::SDL3)
+  target_compile_definitions(lsl1 PRIVATE LSL_VERSION="${LSL_VERSION}")
   set_target_properties(lsl1 PROPERTIES
     MACOSX_BUNDLE_BUNDLE_NAME "Leisure Suit Larry"
-    MACOSX_BUNDLE_GUI_IDENTIFIER "com.bretthallen.lsl1")
+    MACOSX_BUNDLE_GUI_IDENTIFIER "com.bretthallen.lsl1"
+    MACOSX_BUNDLE_ICON_FILE "AppIcon.icns"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${LSL_VERSION}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${LSL_VERSION}")
 endif()

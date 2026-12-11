@@ -48,7 +48,7 @@ Build and test:
 
 ```
 cd LSL1/Remake_Spectrum_Next/Converter
-python3 lslconv.py                  # reads ../../Original_IBM/Source1/Game
+python3 lslconv.py                  # reads ../../Original_IBM/Game_Files/Game
 cd ../Engine
 ./build.sh                          # build/LSL1.NEX, copied into build/sd/LSL1
 python3 test/run_nex.py             # the checks and build/shots/step0.png
@@ -126,7 +126,11 @@ Everything is in 8K pages. An unexpanded Next has pages 0-95.
 | 32 | the flood fill's seeds (mapped in while a picture is drawn) |
 | 33, 17, 12, 13 | what's under the drawn objects (saved to put back as they move) |
 | 34-90 | `RES.BIN`: the whole game, with `AGIDATA.OVL` (57 pages) |
-| 1-3, 6-9, 91-95 | free: more program, the sound data, save-game buffer |
+| 6 | an overlay: the menus, the inventory screen and get.string (`src/ov_menu.asm`) |
+| 7 | an overlay: saving and restoring games (`src/ov_save.asm`) |
+| 8 | its data: the PC's DS:0000-05E2 image, the script (what was loaded and drawn this room), and the blocks of a save file on their way to and from the SD card |
+| 92-95 | the screen buffer kept while show.obj shows an item |
+| 1-3, 9, 91 | free: more overlays, the sound data |
 
 The Z80 sees 64K as eight 8K **slots**. While the game runs:
 
@@ -137,8 +141,16 @@ The Z80 sees 64K as eight 8K **slots**. While the game runs:
 | 7 | E000h | a window: the resource being read (a picture, a logic, a view: read a byte at a time, moving on to the next page as it goes), or Layer 2 |
 
 The screen buffer is in plain sight all the time, which keeps drawing
-simple and quick. If the program outgrows slots 4-6, more code can live in
-free pages and be switched into slot 7 when needed.
+simple and quick. The program outgrew slots 4-6, so code that isn't needed every cycle
+(the menus, the inventory screen, saving and restoring) lives in **overlays**:
+pages of their own switched into slot 0 while they run, in place of the
+screen buffer's first page (`src/ovl.asm`). They can call anything in the
+program; what reads the buffer puts its page back for a moment, and what
+draws into it is called through `ov_res_call`, which does the same. One
+overlay can call another (restore turns all the menu items back on).
+SD card calls from an overlay go through `esx_call` (`src/sys.asm`), which
+puts the ROM and bank 5 in slots 0-3 for the call and the overlay and
+buffer back after; the file data is in page 8 at E000h.
 
 Keeping the whole game in memory costs 56 pages and saves all the PC's
 loading and unloading. The scripts' `load.*` and `discard.*` commands become
@@ -202,7 +214,7 @@ As in Lemmings: decide how to verify before writing much code.
 | 2 | **Done.** The views: animate every view's loops and cels |
 | 3 | **Under way.** The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
 | 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
-| 5 | The parser, inventory, menus, save and restore: the game is playable |
+| 5 | **Done.** The parser, inventory, menus, save and restore (the PC's file format: checked byte for byte against the real interpreter, and restoring either side's saves keeps step with it): the game is playable |
 | 6 | The Tandy sound on the AY |
 | 7 | Whole-game checks and real-hardware polish |
 

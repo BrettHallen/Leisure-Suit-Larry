@@ -105,6 +105,32 @@ lf_done:
             or a
             ret
 
+; an esxDOS call from an overlay (ov_save.asm): esx_fn = the call, A, B,
+; BC, DE as it wants, HL = its name or buffer in page SAVE_PAGE (at WINDOW,
+; given in IX too). Slots 0-3 get the ROM and bank 5 for it, then the
+; overlay and the screen buffer back. Carry if it failed.
+esx_call:
+            ld (esx_a), a
+            push hl
+            pop ix
+            nextreg $57, SAVE_PAGE
+            nextreg $50, $FF
+            nextreg $51, $FF
+            nextreg $52, 10
+            nextreg $53, 11
+            ld a, (esx_a)
+            rst $08
+esx_fn:     db 0
+            ld (esx_a), a
+            ld a, (ov_cur)
+            nextreg $50, a
+            nextreg $51, BUF_PAGE + 1
+            nextreg $52, BUF_PAGE + 2
+            nextreg $53, BUF_PAGE + 3
+            ld a, (esx_a)
+            ret
+
+esx_a:      db 0
 file_handle: db 0
 lf_page:    db 0
 lf_first:   db 0

@@ -75,7 +75,8 @@ static uint8_t make_attr(int fg, int bg)
         return (uint8_t)((bg << 4) | fg);
     if (bg)
         return 0x8F;
-    if (G.display_type == 3 || G.machine != 0)
+    if (G.display_type >= 3)       /* (the original: also any machine but 0; the remake
+                                     * maps CGA on a Tandy too, for Tandy sound with CGA) */
         return (uint8_t)fg;
     /* CGA: the colour becomes one of the mode's four (AGI 77AAh) */
     static const uint8_t cga4[16] = { 0, 1, 1, 1, 2, 2, 2, 3, 3, 1, 1, 1, 2, 2, 2, 3 };
@@ -90,7 +91,7 @@ void text_display_changed(int old_type)
 {
     static const uint8_t cga4[16] = { 0, 1, 1, 1, 2, 2, 2, 3, 3, 1, 1, 1, 2, 2, 2, 3 };
     static const uint8_t from_cga[4] = { 0, 3, 5, 15 };
-    int was_cga = old_type <= 1, now_cga = G.display_type <= 1 && G.machine == 0;
+    int was_cga = old_type <= 1, now_cga = G.display_type <= 1;
     cur_attr = make_attr(attr_fg, attr_bg);
     if (G.text_mode || was_cga == now_cga)
         return;

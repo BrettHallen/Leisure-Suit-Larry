@@ -31,7 +31,7 @@ How it works, in short:
 Usage:
   python3 extract_graphics.py [--game DIR] [--out DIR] [--modes LIST]
                               [--pics N,N-N] [--views N,N-N] [--cels]
-Defaults: --game ../Source1/Game  --out ../extracted/graphics
+Defaults: --game ../Game_Files/Game  --out ../extracted/graphics
           --modes native,ega,cga_rgb,cga_comp,hercules
 """
 import argparse, json, os, struct, sys, zlib
@@ -608,7 +608,7 @@ ALL_MODES = ['native', 'ega', 'cga_rgb', 'cga_comp', 'hercules']
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--game', default=os.path.join(here, '..', 'Source1', 'Game'))
+    ap.add_argument('--game', default=os.path.join(here, '..', 'Game_Files', 'Game'))
     ap.add_argument('--out', default=os.path.join(here, '..', 'extracted', 'graphics'))
     ap.add_argument('--modes', default=','.join(ALL_MODES),
                     help='comma list of: ' + ', '.join(ALL_MODES + ['cga_comp_mono']))

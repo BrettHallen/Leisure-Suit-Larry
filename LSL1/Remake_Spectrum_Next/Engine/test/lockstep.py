@@ -28,6 +28,7 @@ built and lslconv's files in build/sd/LSL1. Python 3.8+.
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import zlib
@@ -58,9 +59,11 @@ ERRORS = {1: "a command that isn't done yet", 2: "an unknown test", 3: "a logic 
           15: "waiting for a key that never came"}
 
 
-def run_agisim(orig, game, keys, cycles, out):
+def run_agisim(orig, game, keys, cycles, out, saves=None):
     cmd = [sys.executable, str(orig / "tools" / "agisim.py"), "--game", str(game), "--keys", keys,
            "--cycles", str(cycles), "--dump", str(out)]
+    if saves:
+        cmd += ["--save-dir", str(saves)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("agisim failed:\n" + r.stdout + r.stderr)
@@ -104,9 +107,10 @@ def compare(a, c):
 class Port:
     """the Next's interpreter in the model, fed what the original got"""
 
-    def __init__(self, build):
+    def __init__(self, build, saves=None):
         self.L = run_nex.load_map(build / "main.map")
         self.nx = run_nex.Next(build / "LSL1.NEX", self.L, build / "sd" / "LSL1")
+        self.nx.saves = saves
         L, nx = self.L, self.nx
         nx.hooks = {L["host_wait"]: self.h_wait, L["host_key_ready"]: self.h_key_ready,
                     L["host_key_read"]: self.h_key_read, L["host_bios_ticks"]: self.h_bios_ticks}
@@ -118,6 +122,9 @@ class Port:
         nx.stop_at = None
         self.bios, self.pend, self.times = [], [], []
         self.abs_ticks = self.ticks_this_cycle = self.busy_calls = 0
+        self.shot_wait = None
+        self.shot_keys = None
+        self.shot_dir = build
 
     # ---- memory
     def mem(self, label, n=1):
@@ -151,12 +158,22 @@ class Port:
 
     def h_wait(self):
         m = self.nx.m
-        if m.a:
+        a = m.a
+        self.nx.call(self.L["dirty_show"])     # (as host_wait does: the screen kept up to date)
+        if a:
+            if self.busy_calls == 0 and self.shot_wait:
+                self.nx.shot(self.shot_wait)
+                self.shot_wait = None
             self.busy_calls += 1
             if self.busy_calls > 200000:
+                if self.shot_keys is not None:
+                    self.nx.shot(self.shot_dir / "lockstep_end.png")
                 self.fail(15)
                 return
             if self.pend and self.abs_ticks >= self.pend[0][1]:
+                if self.shot_keys is not None:          # (what the screen showed when each came)
+                    self.shot_keys += 1
+                    self.nx.shot(self.shot_dir / ("lockstep_key%d.png" % self.shot_keys))
                 self.bios.append(self.pend.pop(0)[0])     # the key comes instead of a tick, as in agisim
                 return
         self.tick()
@@ -229,27 +246,42 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--orig", default=str(HERE.parent.parent.parent / "Original_IBM"),
                     help="the Original_IBM folder (agisim.py in its tools)")
-    ap.add_argument("--game", help="the PC game folder (default ORIG/Source1/Game)")
+    ap.add_argument("--game", help="the PC game folder (default ORIG/Game_Files/Game)")
     ap.add_argument("--build", default=str(HERE.parent / "build"))
     ap.add_argument("--keys", default="", help="agisim's key script")
     ap.add_argument("--cycles", type=int, default=100, help="cycles to run after the keys")
     ap.add_argument("--work", default=None, help="where agisim's records go (default BUILD/lockstep)")
     ap.add_argument("--reuse", action="store_true", help="use agisim's last records in WORK")
     ap.add_argument("--show", type=int, default=20)
+    ap.add_argument("--saves", help="a folder for saved games: the original's go in SAVES/agisim, "
+                    "the Next's in SAVES/next (its LSL1 folder, so SAVES/next/sierra)")
+    ap.add_argument("--seed", nargs="*", default=[], help="saved games put in both first")
+    ap.add_argument("--shot-keys", action="store_true",
+                    help="a screenshot each time a key comes to a wait for one (BUILD/lockstep_keyN.png)")
     ap.add_argument("--shot", type=int, nargs="*", default=[], help="screenshots of the Next at the start of these cycles")
     a = ap.parse_args()
     orig = Path(a.orig)
-    game = Path(a.game) if a.game else orig / "Source1" / "Game"
+    game = Path(a.game) if a.game else orig / "Game_Files" / "Game"
     build = Path(a.build)
     work = Path(a.work) if a.work else build / "lockstep"
     work.mkdir(parents=True, exist_ok=True)
+    agi_saves = next_saves = None
+    if a.saves:
+        agi_saves = Path(a.saves).resolve() / "agisim"
+        next_saves = Path(a.saves).resolve() / "next"
+        for d in (agi_saves, next_saves / "sierra"):
+            d.mkdir(parents=True, exist_ok=True)
+            for f in a.seed:
+                shutil.copy(f, d)
     if a.reuse and (work / "state.jsonl").exists():
         recs = [json.loads(line) for line in open(work / "state.jsonl")]
     else:
-        recs = run_agisim(orig, game, a.keys, a.cycles, work)
+        recs = run_agisim(orig, game, a.keys, a.cycles, work, agi_saves)
 
     patch_run_nex()
-    p = Port(build)
+    p = Port(build, next_saves)
+    if a.shot_keys:
+        p.shot_keys = 0
     if p.error():
         sys.exit("the Next's interpreter didn't start: error %d (%d)" % p.error())
     checked = 0
@@ -260,15 +292,20 @@ def main():
         if now.get("final"):
             break
         st = p.state(now["cycle"])
+        if str(now["cycle"]) == os.environ.get("LOCKSTEP_DUMP"):
+            (work / ("next_picture_%d.bin" % now["cycle"])).write_bytes(p.nx.buffer())
         out.write(json.dumps(st) + "\n")
+        p.shot_wait = None
         if now["cycle"] in a.shot:
             p.nx.shot(build / ("lockstep_%d.png" % now["cycle"]))
+            p.shot_wait = build / ("lockstep_%d_wait.png" % now["cycle"])   # (and when it waits for a key in it)
         diff = compare(now, st)
         if diff:
             print("Cycle %d (room %d): %d difference(s)" % (now["cycle"], now["room"], len(diff)))
             for d in diff[:a.show]:
                 print("   ", d)
             print("Matched %d cycles before that." % checked)
+            (work / "next_picture.bin").write_bytes(p.nx.buffer())
             return 1
         checked += 1
         p.set_clock(now)

@@ -279,11 +279,9 @@ cdc_flip:
             srl a
             ret z
             ld b, a
-            ld hl, cel_row
             ld a, (cel_w)
             ld e, a
             ld d, 0
-            ex de, hl
             ld hl, cel_row - 1
             add hl, de
             ld de, cel_row

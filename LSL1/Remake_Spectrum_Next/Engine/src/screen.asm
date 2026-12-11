@@ -143,6 +143,13 @@ draw_char:
             add hl, hl
             add hl, de
             ld (dc_glyph), hl
+            ld a, (tx_fg)
+            ld (dc_fg), a
+            ld a, (tx_bg)
+            ld (dc_bg), a
+            ld a, (tx_grey)         ; greyed (a menu item that's off: AGI 2C46h):
+            or a                    ; dotted, white on black
+            call nz, dc_greyed
             ld hl, (tx_x)
             call l2_column
             ld d, a
@@ -156,9 +163,9 @@ dc_column:
 dc_row:
             ld a, (hl)
             and c
-            ld a, (tx_fg)
+            ld a, (dc_fg)
             jp nz, dc_set
-            ld a, (tx_bg)
+            ld a, (dc_bg)
 dc_set:
             ld (de), a
             inc e
@@ -218,6 +225,46 @@ arrows:
             db %00000000, %00001000, %00001100, %01111110, %00001100, %00001000, %00000000, %00000000
             db %00000000, %00010000, %00110000, %01111110, %00110000, %00010000, %00000000, %00000000
 
+dc_greyed:
+            ld a, (dc_fg)           ; black on white: the letter's dots the other way
+            or a
+            jp nz, dg_plain
+            ld a, (dc_bg)
+            cp C_WHITE
+            jp nz, dg_plain
+            ld a, $FF
+            jp dg_go
+dg_plain:
+            xor a
+dg_go:
+            ld c, a
+            ld hl, (dc_glyph)
+            ld de, dc_grey
+            ld (dc_glyph), de
+            ld b, 8
+dg_row:
+            ld a, (hl)
+            xor c
+            bit 0, b                ; (rows 0, 2, ...: B = 8, 6, ...)
+            jp z, dg_even
+            or $AA
+            jp dg_put
+dg_even:
+            or $55
+dg_put:
+            ld (de), a
+            inc hl
+            inc de
+            djnz dg_row
+            ld a, C_WHITE
+            ld (dc_fg), a
+            xor a
+            ld (dc_bg), a
+            ret
+dc_fg:      db 0
+dc_bg:      db 0
+dc_grey:    ds 8
+tx_grey:    db 0
 tx_x:       dw 0
 tx_y:       db 0
 tx_fg:      db C_WHITE

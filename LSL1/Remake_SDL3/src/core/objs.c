@@ -83,7 +83,7 @@ int view_load(int n)                                        /* AGI 3979h/39B1h *
         return 1;
     script_add(1, n);                                       /* AGI 3A1Eh */
     d = game_resource(G.game, RES_VIEW, n, &len);
-    if (d && G.machine == 0 && (G.display_type == 0 || G.display_type == 1)) {   /* AGI 5857h */
+    if (d && (G.display_type == 0 || G.display_type == 1)) {   /* AGI 5857h (the original: machine 0 only) */
         free(cga_view[n]);
         cga_view[n] = malloc(len);
         if (cga_view[n]) {

@@ -896,13 +896,19 @@ bs_next:
 
 ; the picture on the screen (show.pic)
 show_picture:
+            call buf_in
             xor a
-            jp buf_show
+            call buf_show
+            jp buf_out
 
 ; a box of the buffer onto the screen (its colours): B = x, C = y (a top
 ; row past the bottom wraps round, as the PC's rows do), D = the width,
 ; E = the height
 show_rect:
+            call buf_in
+            call sr_body
+            jp buf_out
+sr_body:
             ld a, d
             or a
             ret z

@@ -12,6 +12,7 @@
 #include <dirent.h>
 #endif
 
+#ifndef _WIN32
 static int same_ci(const char *a, const char *b)
 {
     while (*a && *b) {
@@ -21,6 +22,7 @@ static int same_ci(const char *a, const char *b)
     }
     return *a == *b;
 }
+#endif
 
 /* Find the real spelling of name inside dir. Writes the full path to out. */
 static int find_ci(const char *dir, const char *name, char *out, size_t outlen)

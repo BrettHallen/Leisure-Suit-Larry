@@ -154,6 +154,11 @@ file instead of copying them.
   resets the script and forgets every logic but logic 0. Then the trace
   logic is loaded without being recorded (182Bh).
 * **show.obj** (5E13h) turns script recording off while it shows the view.
+* **toggle.monitor** (7885h, LSL1's Ctrl-R "Graphics Mode"): only on
+  machine 0, outside room 0, and with CGA (display type 0 or 1). It builds
+  the logic table (1364h), flips DS:1128 between 0 and 1, clears the
+  picture (5460h) and redraws everything as restoring does (6755h). v26 is
+  not changed.
 * Saved games: see [save-format.md](save-format.md). Text, boxes and input
   on each display: see [game-screen.md](game-screen.md).
 

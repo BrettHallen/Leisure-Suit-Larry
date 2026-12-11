@@ -10,7 +10,7 @@ TL;DR
 
 This is the test oracle for the desktop remake, like lemsim.py was for
 Lemmings. It runs the unchanged loader (LL.COM) and interpreter (AGI) from
-your own Source1/Game folder on an emulated 8086 (Unicorn), with just enough
+your own Game_Files/Game folder on an emulated 8086 (Unicorn), with just enough
 DOS and BIOS to keep them happy:
 
   * DOS (int 21h): files in the game folder, memory blocks, vectors, clock.
@@ -39,7 +39,7 @@ from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_INTR, UC_HOOK_INSN, UcE
 from unicorn.x86_const import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_GAME = os.path.join(HERE, '..', 'Source1', 'Game')
+DEFAULT_GAME = os.path.join(HERE, '..', 'Game_Files', 'Game')
 
 PSP_SEG = 0x0800          # where the loader is put (any low segment works)
 TOP_SEG = 0xA000          # 640K
@@ -81,6 +81,7 @@ for i in range(10):
     NAMED['f%d' % (i + 1)] = (0x3B + i, 0)
 for ch in 'abcdefghijklmnopqrstuvwxyz':
     NAMED['alt-' + ch] = (SCAN[ch], 0)
+    NAMED['ctrl-' + ch] = (SCAN[ch], ord(ch) - 96)
 
 
 class Halt(Exception):
@@ -771,7 +772,7 @@ def selftest(game):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--game', default=DEFAULT_GAME, help='game folder (default ../Source1/Game)')
+    ap.add_argument('--game', default=DEFAULT_GAME, help='game folder (default ../Game_Files/Game)')
     ap.add_argument('--args', default='-e', help='interpreter switches: -e EGA (default), -r CGA RGB, -h Hercules...')
     ap.add_argument('--keys', default='', help='key script, e.g. "{wait 100}{enter}{wait 50}30{enter}"')
     ap.add_argument('--cycles', type=int, default=100, help='cycles to run after the key script (default 100)')

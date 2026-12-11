@@ -12,7 +12,8 @@
   game's 43 pictures and 151 views exactly as the PC does. Step 3, the
   interpreter core, is under way: the title, the age quiz and the first
   street run, and keep step with the real PC interpreter cycle by cycle.
-  Typing commands (the parser), the menus, saving and the sound come next.
+  You can type commands, use the menus, and save and restore games too.
+  The sound comes next.
 
 ## Your own game files
 
@@ -38,14 +39,15 @@ Next's own letters are used.
 It needs core 3.1.5 or later. An unexpanded Next (1MB) is enough.
 
 It starts the game. So far you can watch the title, answer the age quiz
-and walk Larry round the first streets; typed commands, the menus, saving
-and the sound aren't there yet.
+walk Larry round, type commands ("look", "open door"), use the menus, see
+what he's carrying, and save and restore games. The sound isn't there yet.
 
 | Key | What |
 |---|---|
 | the cursor keys (or Caps Shift + 5, 6, 7, 8) | walk, as the PC's arrow keys do; the same one again stops |
 | Enter | Enter |
-| Caps Shift + 1 (Edit) or Break | Esc |
+| Caps Shift + 1 (Edit) or Break | Esc (the menus) |
+| Caps Shift + 3 (True Video) | Tab (what Larry is carrying) |
 | Caps Shift + 0 (Delete) | backspace |
 | Caps Shift + a letter | a capital |
 | Symbol Shift + a key | the Spectrum's symbols |
@@ -65,6 +67,16 @@ instead. V switches between them.
 | M | | the next cel |
 | B | | the background colour |
 | V | the views | the pictures |
+
+### Saved games
+
+Saves use the PC's own file format, so a game saved on the Next restores
+in the DOS game (and in the desktop remake), and the other way round. The
+Next pretends to be a PC with one drive, C:, which is the `LSL1` folder.
+The game starts in `\SIERRA`, so saves go in `LSL1/SIERRA` (made the first
+time you save or restore), called `lllllsg.1` to `lllllsg.12`. To carry on
+a game from DOSBox, copy its save file into `LSL1/SIERRA`. The newest save
+is picked first in the list, if your Next has a clock to date the files.
 
 The priority screen is what the game uses for depth (which things Larry
 walks in front of or behind) and for walls and other lines he can't cross.
@@ -95,7 +107,18 @@ every cycle. For example, the title and the age quiz:
 python3 test/lockstep.py --cycles 1500 --keys "{wait 100}{enter}{wait 100}{enter}{wait 100}30{enter}{wait 150}a{wait 150}{enter}{wait 150}a{wait 150}{enter}"
 ```
 
-`--shot N ...` saves screenshots of the Next at those cycles.
+`--shot N ...` saves screenshots of the Next at those cycles, and
+`--shot-keys` one each time a key comes while it waits for one.
+
+`--saves DIR` keeps the saved games each side writes (the PC's in
+`DIR/agisim`, the Next's in `DIR/next/sierra`), and `--seed FILE ...` puts
+saved games in both first. `python3 test/savecmp.py A B` compares two saved
+games block by block. For example, save a game in both, then compare them:
+
+```
+python3 test/lockstep.py --saves /tmp/sv --cycles 20 --keys "{wait 60}{alt-x}{wait 5}{enter}{wait 20}{enter}{wait 40}{f5}{wait 5}{enter}{wait 5}{enter}{wait 5}test{enter}{wait 5}{enter}{wait 20}"
+python3 test/savecmp.py /tmp/sv/agisim/lllllsg.1 /tmp/sv/next/sierra/lllllsg.1
+```
 
 ## What's here
 
@@ -104,4 +127,4 @@ python3 test/lockstep.py --cycles 1500 --keys "{wait 100}{enter}{wait 100}{enter
 | `Converter/` | `lslconv.py` and [FORMAT.md](Converter/FORMAT.md), the layout of the files it writes |
 | `Engine/src/` | the Z80 program |
 | `Engine/tools/` | `make_nex.py`, which packs the program into a `.nex` |
-| `Engine/test/` | `run_nex.py`, the model of the Next and the checks; `lockstep.py`, the check against the real interpreter |
+| `Engine/test/` | `run_nex.py`, the model of the Next and the checks; `lockstep.py`, the check against the real interpreter; `savecmp.py`, which compares saved games |

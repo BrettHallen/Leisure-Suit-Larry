@@ -79,7 +79,7 @@ compared with the disassembly.
 | 3 | Interpreter core: logic bytecode, variables, flags, all commands and tests, rooms, animated objects (movement, cycling, priority, control lines) | `lslrun` (headless) and the emulator run the same keys; variables, flags, objects and the 160x168 buffer are compared after every cycle (`test/lockstep.py`) | In progress: 400+ cycles match |
 | 4 | Text and input: status line, message boxes, typed commands and the parser, menus, inventory, the boss-key screen | Same lockstep, plus screenshots of each mode | Done for all displays. CGA RGB and composite screens are pixel-exact against the original in DOSBox. Hercules screens (rooms, walking, message boxes, the ENTER COMMAND box, menus, inventory, save/restore, age quiz) are dot-for-dot against the original under emulation (`test/lockstep.py --display herc --screen`) |
 | 5 | Sound: PC speaker (one voice) and PCjr/Tandy (three voices + noise) | Tones and timing compared with the original under emulation | Done: every write to the speaker and the chip matches the original, tick for tick (`test/lockstep.py --sound`, PC and Tandy). Pitch checked in the samples |
-| 6 | Save and restore, settings, full screen, release builds for macOS, Windows and Linux | Saves compared with the original's (`test/savecmp.py`), restores checked in lockstep; Brett plays it on his own machines | Save/restore done |
+| 6 | Save and restore, settings, full screen, release builds for macOS, Windows and Linux | Saves compared with the original's (`test/savecmp.py`), restores checked in lockstep; Brett plays it on his own machines | Save/restore done. Release packing (`dist/`) and the workflow (`dist/ci/`) ready; Linux and Windows (MinGW) builds checked |
 
 ## Things to decide with Brett along the way
 
@@ -127,7 +127,7 @@ python3 test/savecmp.py build/sv/agisim/lllllsg.1 build/sv/port/sierra/lllllsg.1
 `--seed FILE` puts a saved game in both save folders first, to check
 restoring (F7) the same way.
 
-The checks read the game from `../Original_IBM/Source1/Game` and imports the
+The checks read the game from `../Original_IBM/Game_Files/Game` and imports the
 extractor from `../Original_IBM/tools`. It takes about 20 seconds.
 
 One gap: no LSL1 picture uses the pen (`F9`/`FA` commands), so the brush and

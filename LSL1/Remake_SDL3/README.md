@@ -40,7 +40,7 @@ cmake --build build
 ```
 
 Then run `build/lsl1` (on macOS, `build/lsl1.app`). You can also pass the game
-folder: `build/lsl1 ../Original_IBM/Source1/Game`. Add `--viewer` for the
+folder: `build/lsl1 ../Original_IBM/Game_Files/Game`. Add `--viewer` for the
 picture and sprite viewer.
 
 ## Font
@@ -78,22 +78,21 @@ start-up. The game remembers the last choice. The viewer's M key and
 
 The game plays its sounds the way the original did, at the same moments
 and for the same time. Press **Alt+S** (Option+S on a Mac) to switch
-between two computers, as if you had started the original on the other one:
+between two computers, with any display (Alt+G still picks that):
 
-* **IBM PC** (the default): the PC speaker, one voice, with the display
-  you picked (EGA, CGA or Hercules).
+* **IBM PC** (the default): the PC speaker, one voice.
 * **Tandy 1000**: its 3-voice sound chip with the noise voice, so the tunes
   have all their parts. The game acts as it did on a Tandy: `+` or `=`
   turns the sound up and `-` turns it down (so you can't type those), and
-  the number keys walk Larry. The Tandy's own 16-colour screen looks like
-  EGA, so the display is EGA and Alt+G does nothing until you switch back.
+  the number keys walk Larry.
 
-A tune that is playing stops when you switch. The switch itself is a
-remake addition: the original picked the computer once, at start-up. The
-game remembers the choice (`sound=` in `settings.txt`: 0 PC, 1 Tandy), and
-going back to the PC brings back the display you had. The window title
-says which one is on. F2 still turns the sound on and off, as in the
-original.
+A tune that is playing stops when you switch. Both switches are remake
+additions: the original picked the computer and the display once, at
+start-up, and a real Tandy showed its own 16-colour screen, not CGA or
+Hercules. The game remembers the choice (`sound=` in `settings.txt`: 0 PC,
+1 Tandy). The window title says which one is on. F2 still turns the sound
+on and off, as in the original. The CGA "Graphics Mode" (Ctrl+R) menu item
+is there only on the PC, as in the original.
 
 ## Keys (game)
 
@@ -139,6 +138,24 @@ save from DOSBox, copy it into `saves/sierra`. A `saves=` line in
 | Esc | quit |
 
 Settings are kept in `settings.txt` in your user folder (SDL's "pref path").
+
+## Release builds
+
+`dist/package.sh BUILD OUT macos|windows|linux` packs a build for players,
+with `dist/README.txt`, `dist/NOTICE.txt` and SDL's licence. No game files
+go in. `dist/ci/lsl1-desktop.yml` is a GitHub workflow that builds and
+packs all three on every push to `LSL1/Remake_SDL3`, and publishes a GitHub
+Release for a tag like `lsl1-v1.0`. Copy it to `.github/workflows/` to use
+it. `lsl1 --version` says which version it is (`-DLSL_VERSION=...`).
+
+The app icon is the title screen (from Brett's screenshot). The files are in
+`icon/`, and `icon/make_icons.py` makes them again from `icon/title.png`.
+
+## Licence
+
+The remake's code is public domain ([LICENSE](LICENSE), the Unlicense).
+SDL 3 and the IBM ROM font that ship with the downloads keep their own
+terms (see `dist/NOTICE.txt`).
 
 ## Checks
 

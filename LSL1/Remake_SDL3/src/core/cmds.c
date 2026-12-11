@@ -81,7 +81,7 @@ static void pic_draw(int n, int overlay)
     objs_erase_all();
     if (!overlay) picture_clear(G.pic);                     /* AGI 637Eh */
     picture_draw_cga(G.pic, d, len, &G.tables,                  /* AGI 55BDh */
-                     G.machine == 0 && G.display_type <= 1 ? G.display_type + 1 : 0);
+                     G.display_type <= 1 ? G.display_type + 1 : 0);   /* (original: machine 0 only) */
     herc_convert();                                         /* AGI 63A0h */
     objs_draw_all();
     if (overlay) objs_note_moves_all();
@@ -208,6 +208,21 @@ void game_set_machine(int m)
             G.key_map[n][0] = tandy_keys[k][0];
             G.key_map[n][1] = tandy_keys[k][1];
         }
+}
+
+/* toggle.monitor (AGI 7885h, Ctrl-R "Graphics Mode" in LSL1's menu): on a
+ * PC with CGA, outside room 0, swap composite and RGB and draw everything
+ * again the way restoring does. v26 is left as it was. */
+static void toggle_monitor(void)
+{
+    if (G.machine != 0 || G.var[0] == 0 || G.display_type == 3 || G.display_type == 2)
+        return;
+    save_logic_snapshot();                                  /* AGI 1364h */
+    int old = G.display_type;
+    G.display_type ^= 1;                                    /* DS:1128 */
+    text_display_changed(old);
+    memset(G.pic, 0x40, sizeof G.pic);                      /* AGI 5460h: 518Fh */
+    game_reload();                                          /* AGI 6755h */
 }
 
 /* AGI 6755h: after restoring a game, load and draw again what the script
@@ -652,7 +667,7 @@ const uint8_t *cmd_run(int op, const uint8_t *p)
     case 0x89: input_echo(); return p;
     case 0x8A: input_cancel(); return p;
     case 0x8B: return p;                                              /* init.joy: no joystick */
-    case 0x8C: return p;                                              /* toggle.monitor: TODO step 4 */
+    case 0x8C: toggle_monitor(); return p;                            /* AGI 7885h */
     case 0x8D: text_print((const char *)G.ds + 0x0AA3, -1, -1, -1); return p;
     case 0x8E: script_set_size(p[0]); return p + 1;                   /* AGI 70A3h */
     case 0x8F: game_id_set(msg(p[0])); return p + 1;                  /* set.game.id AGI 0E7Eh */

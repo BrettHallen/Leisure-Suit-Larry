@@ -11,7 +11,7 @@ every picture (visual and priority) and every view cel in every display mode
 with the remake's C code (build/lslshot) and with the extractor, and compares
 the colours of every pixel. Python 3.8+, standard library only.
 
-Options: --game DIR (default ../Original_IBM/Source1/Game)
+Options: --game DIR (default ../Original_IBM/Game_Files/Game)
          --shot PATH to lslshot (default build/lslshot)
          --modes ega,cga_rgb,cga_comp,hercules
 """
@@ -60,7 +60,7 @@ def first_diff(a, b, w):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--game', default=os.path.join(ROOT, '..', 'Original_IBM', 'Source1', 'Game'))
+    ap.add_argument('--game', default=os.path.join(ROOT, '..', 'Original_IBM', 'Game_Files', 'Game'))
     ap.add_argument('--shot', default=os.path.join(ROOT, 'build', 'lslshot'))
     ap.add_argument('--modes', default=','.join(MODES))
     a = ap.parse_args()

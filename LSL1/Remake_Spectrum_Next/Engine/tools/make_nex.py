@@ -15,7 +15,10 @@ remake's make_nex.py.)
               8000h-DFFFh: pages 4, 5 and 0 (bank 2 and the lower half of
               bank 0, where the .nex loader puts them)
 
-Usage: python3 make_nex.py CODE.BIN OUT.NEX
+  PAGE=OV.BIN an overlay (../src/ovl.asm): code assembled at 0000h, put in
+              page PAGE, which the program switches into slot 0 to run it
+
+Usage: python3 make_nex.py CODE.BIN OUT.NEX [PAGE=OV.BIN ...]
 """
 import struct
 import sys
@@ -29,8 +32,8 @@ CODE_PAGES = [4, 5, 0]                              # 8000h, A000h, C000h
 
 
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: make_nex.py CODE.BIN OUT.NEX")
+    if len(sys.argv) < 3:
+        raise SystemExit("usage: make_nex.py CODE.BIN OUT.NEX [PAGE=OV.BIN ...]")
     code = Path(sys.argv[1]).read_bytes()
     labels = {}
     for line in Path(sys.argv[1]).with_suffix(".map").read_text().splitlines():
@@ -49,6 +52,18 @@ def main():
     for k, p in enumerate(CODE_PAGES):
         b = banks.setdefault(p // 2, bytearray(BANK))
         b[(p & 1) * PAGE:(p & 1) * PAGE + PAGE] = mem[k * PAGE:(k + 1) * PAGE]
+
+    for arg in sys.argv[3:]:
+        p, f = arg.split("=", 1)
+        p = int(p)
+        ov = Path(f).read_bytes()
+        if len(ov) > PAGE:
+            raise SystemExit(f"{f} is {len(ov)} bytes: more than a page")
+        if p in CODE_PAGES or p // 2 in (5, 7):
+            raise SystemExit(f"page {p} isn't free for an overlay")
+        b = banks.setdefault(p // 2, bytearray(BANK))
+        b[(p & 1) * PAGE:(p & 1) * PAGE + len(ov)] = ov
+        print(f"{f}: {len(ov)} bytes in page {p}")
 
     h = bytearray(512)
     h[0:4] = b"Next"

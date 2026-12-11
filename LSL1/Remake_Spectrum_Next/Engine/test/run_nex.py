@@ -36,6 +36,7 @@ The checks:
 Usage: python3 run_nex.py [BUILD-FOLDER]   (needs pip install z80 pillow)
 """
 import struct
+import time
 import sys
 from pathlib import Path
 
@@ -49,6 +50,8 @@ ROM = 0xFF
 CPU_HZ = 28_000_000
 T_LINE = CPU_HZ // 50 // 312            # T-states a video line (50 Hz, 312 lines)
 SENTINEL = 0x7FF0
+BUDGET = 4096                          # T-states between checks
+OVERLAY_PAGES = (6, 7, 8, 9)                  # pages for overlays (src/ovl.asm)
 RES_PAGE = 34                          # (as defs.asm)
 BUF_PAGE = 28
 BUF_W, BUF_H = 160, 168
@@ -114,6 +117,8 @@ class Next:
             self._load(s)
         self.m.pc, self.m.sp = pc, sp
         self.reg = {0x12: 9, 0x43: 0, 0x70: 0}
+        self.reg.update({0x50 + s: p for s, p in enumerate(self.mmu)})
+        self.saves = None                               # (a folder for what the game writes: lockstep.py)
         self.sel = 0
         self.t = 0
         self.clip, self.clip_i = [0, 255, 0, 191], 0
@@ -130,6 +135,10 @@ class Next:
         mem = bytes(self.m.memory[0x8000:labels["code_end"]])
         self.nextregs = {0x8000 + i for i in range(len(mem) - 1)
                          if mem[i] == 0xED and mem[i + 1] in (0x91, 0x92)}
+        for p in OVERLAY_PAGES:                         # (they run in slot 0: src/ovl.asm)
+            ov = self.pages[p]
+            self.nextregs |= {i for i in range(16, PAGE - 1)
+                              if ov[i] == 0xED and ov[i + 1] in (0x91, 0x92)}
         for a in self.nextregs | {0x0008, labels["idle"], labels["frame_done"], SENTINEL}:
             self.m.set_breakpoint(a)
 
@@ -233,35 +242,93 @@ class Next:
         self.calls += 1
         fail = True
         if code == 0x9A:                # F_OPEN: A drive, IX name, B mode
-            name = bytearray()
-            a = m.ix
-            while m.memory[a]:
-                name.append(m.memory[a])
-                a += 1
-            path = self.sd / name.decode()
-            assert m.a == ord("*") and m.b == 0x01, "open for reading on the current drive"
-            if path.is_file():
-                self.files[self.next_handle] = [path.read_bytes(), 0]
+            path = self.esx_path(self.esx_name())
+            assert m.a == ord("*"), "open on the current drive"
+            mode = m.b
+            if mode == 0x01:
+                if path.is_file():
+                    self.files[self.next_handle] = [bytearray(path.read_bytes()), 0, path, False]
+                    m.a = self.next_handle
+                    self.next_handle += 1
+                    fail = False
+                else:
+                    m.a = 5
+            else:
+                assert mode == 0x0E, f"open mode {mode:02X}h not modelled"
+                if path.parent.is_dir():
+                    self.files[self.next_handle] = [bytearray(), 0, path, True]
+                    m.a = self.next_handle
+                    self.next_handle += 1
+                    fail = False
+                else:
+                    m.a = 5
+        elif code == 0x9D:              # F_READ: A handle, IX address, BC count
+            f = self.files[m.a]
+            n = min(m.bc, len(f[0]) - f[1])
+            assert m.ix >= 0x4000 and m.ix + n <= 0x10000
+            m.memory[m.ix:m.ix + n] = bytes(f[0][f[1]:f[1] + n])
+            f[1] += n
+            m.bc = n
+            self.t += n * 20
+            fail = False
+        elif code == 0x9E:              # F_WRITE: A handle, IX address, BC count
+            f = self.files[m.a]
+            assert f[3] and m.ix >= 0x4000 and m.ix + m.bc <= 0x10000
+            f[0] += bytes(m.memory[m.ix:m.ix + m.bc])
+            self.t += m.bc * 20
+            fail = False
+        elif code == 0x9B:              # F_CLOSE
+            f = self.files.pop(m.a)
+            if f and f[3]:
+                f[2].write_bytes(bytes(f[0]))
+            fail = False
+        elif code == 0xA1:              # F_FSTAT: A handle, IX 11 bytes
+            f = self.files[m.a]
+            st = f[2].stat()
+            t = time.localtime(st.st_mtime)
+            date = ((t.tm_year - 1980) << 9) | (t.tm_mon << 5) | t.tm_mday
+            tod = (t.tm_hour << 11) | (t.tm_min << 5) | (t.tm_sec // 2)
+            m.memory[m.ix:m.ix + 11] = struct.pack("<BBBHHI", ord("C"), 0, 0x20, tod, date, len(f[0]))
+            fail = False
+        elif code == 0xA3:              # F_OPENDIR: A drive, IX name, B mode
+            assert m.b == 0, "F_OPENDIR mode"
+            path = self.esx_path(self.esx_name())
+            if path.is_dir():
+                self.files[self.next_handle] = None
                 m.a = self.next_handle
                 self.next_handle += 1
                 fail = False
             else:
                 m.a = 5
-        elif code == 0x9D:              # F_READ: A handle, IX address, BC count
-            f = self.files[m.a]
-            n = min(m.bc, len(f[0]) - f[1])
-            assert m.ix >= 0x4000 and m.ix + n <= 0x10000
-            m.memory[m.ix:m.ix + n] = f[0][f[1]:f[1] + n]
-            f[1] += n
-            m.bc = n
-            self.t += n * 20
-            fail = False
-        elif code == 0x9B:              # F_CLOSE
-            del self.files[m.a]
-            fail = False
+        elif code == 0xAA:              # F_MKDIR: A drive, IX name
+            path = self.esx_path(self.esx_name())
+            if not path.exists():
+                path.mkdir()
+                fail = False
+            else:
+                m.a = 18
+        elif code == 0xAD:              # F_UNLINK: A drive, IX name
+            path = self.esx_path(self.esx_name())
+            if path.is_file():
+                path.unlink()
+                fail = False
         else:
             raise AssertionError(f"esxDOS call {code:02X}h not modelled")
         m.f = (m.f | 1) if fail else (m.f & ~1)
+
+    def esx_name(self):
+        m, a, name = self.m, self.m.ix, bytearray()
+        while m.memory[a]:
+            name.append(m.memory[a])
+            a += 1
+        return name.decode()
+
+    def esx_path(self, name):
+        """a name from the program: in the saves folder if there is one and
+        the name has a folder in it (or is the folder), else beside the NEX"""
+        if self.saves and ("/" in name or name.lower() == "sierra"):
+            return Path(self.saves) / name
+        return self.sd / name
 
     def call(self, addr, a=None):
         """a routine, as if called, interrupts off; returns when it does"""
@@ -310,13 +377,17 @@ class Next:
             if until and until():
                 return
             assert not m.iff1, "interrupts on: not modelled yet"
-            budget = 4096 if end is None else max(1, min(4096, end - self.t))
+            budget = BUDGET if end is None else max(1, min(BUDGET, end - self.t))
             m.ticks_to_stop = budget
             ev = m.run()
             self.t += budget - m.ticks_to_stop
             if not ev & 1:
                 continue
             pc = m.pc
+            if pc < 0x2000 and not (pc == 0x0008 and self.mmu[0] == ROM or
+                                    pc in self.nextregs and m.memory[pc] == 0xED and m.memory[pc + 1] in (0x91, 0x92)):
+                self.step_over(pc)              # (a stop meant for another overlay, or for the ROM)
+                continue
             if pc in self.nextregs:
                 op = m.memory[pc + 1]
                 if op == 0x91:
@@ -338,6 +409,15 @@ class Next:
                 return
             else:
                 raise AssertionError(f"stopped at {pc:04X}")
+
+    def step_over(self, pc):
+        """one instruction at a breakpoint that isn't one here"""
+        m = self.m
+        m.clear_breakpoint(pc)
+        m.ticks_to_stop = 1
+        m.run()
+        self.t += 1 - m.ticks_to_stop
+        m.set_breakpoint(pc)
 
     # ---- the screen
     def screen(self):

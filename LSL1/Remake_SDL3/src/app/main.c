@@ -43,6 +43,13 @@
 #include "../core/cmds.h"
 #include "../core/sound.h"
 #include "../core/synth.h"
+#ifndef __APPLE__
+#include "icon.h"
+#endif
+
+#ifndef LSL_VERSION
+#define LSL_VERSION "dev"
+#endif
 
 typedef struct {
     char game_dir[4096];
@@ -407,11 +414,8 @@ static void set_game_title(int display)
 {
     static const char *const names[4] = { "CGA composite", "CGA RGB", "Hercules", "EGA" };
     char title[160];
-    if (cfg.tandy)
-        SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - Tandy 1000");
-    else
-        SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - %s, PC speaker",
-                     names[display & 3]);
+    SDL_snprintf(title, sizeof title, "Leisure Suit Larry in the Land of the Lounge Lizards - %s, %s",
+                 names[display & 3], cfg.tandy ? "Tandy sound" : "PC speaker");
     SDL_SetWindowTitle(win, title);
 }
 
@@ -442,16 +446,15 @@ static void game_events(void)
              * next cycle (see play_game). */
             if (e.key.key == SDLK_G && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL)) {
                 skip_text = 1;
-                if (e.key.repeat || want_tandy) break;  /* held down: one step; a Tandy has its own screen */
+                if (e.key.repeat) break;            /* held down: one step only */
                 want_display = next_display(want_display);
                 if (want_display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
                     want_display = next_display(want_display);     /* no Hercules letters */
                 break;
             }
             /* Remake addition: Alt+S (Option+S) switches between an IBM PC
-             * (PC speaker, the chosen display) and a Tandy 1000 (its 3-voice
-             * sound chip, its 16-colour screen, which looks like EGA, and the
-             * Tandy's keys). The game doesn't use Alt+S. */
+             * (PC speaker) and a Tandy 1000 (its 3-voice sound chip and the
+             * Tandy's keys), with any display. The game doesn't use Alt+S. */
             if (e.key.key == SDLK_S && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL)) {
                 skip_text = 1;
                 if (!e.key.repeat) want_tandy = !want_tandy;
@@ -578,8 +581,11 @@ static void run_game(void)
     audio_open();
 
     /* The PC's ROM font: the file in settings, else one near the game
-     * folder, else the stand-in. */
-    if (!(cfg.font[0] && font_load(font, cfg.font)) && !font_find(font, game.dir))
+     * folder, else the one that comes with the remake (next to the program,
+     * or in the Mac app's Resources), else the stand-in. */
+    const char *base = SDL_GetBasePath();
+    if (!(cfg.font[0] && font_load(font, cfg.font)) && !font_find(font, game.dir) &&
+        !(base && font_find(font, base)))
         font_fallback(font);
     SDL_SetRenderVSync(ren, 0);         /* game_wait keeps the time */
     /* The display the game starts with (v26), picked with M in the viewer,
@@ -588,8 +594,6 @@ static void run_game(void)
     int display = mode_to_display(cfg.mode);
     if (display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
         display = 3;
-    if (cfg.tandy)
-        display = 3;                    /* the Tandy's screen: as EGA */
     agi_start_machine = cfg.tandy ? 2 : 0;
     want_display = display;
     set_game_title(display);
@@ -616,25 +620,28 @@ static void run_game(void)
     while (!G.quit && !G.error[0]) {
         if (want_tandy != (G.machine == 2) && !G.text_mode) {
             /* A tune that is playing stops (its flag is set, as when sound
-             * is turned off). Going back to the PC brings back the display
-             * picked before (mode= stays as it was while on the Tandy). */
+             * is turned off). */
             game_set_machine(want_tandy ? 2 : 0);
             cfg.tandy = want_tandy;
             synth_set_tandy(cfg.tandy);
-            want_display = want_tandy ? 3 : mode_to_display(cfg.mode);
-            if (want_display == 2 && !file_exists_ci(game.dir, "HGC_FONT"))
-                want_display = 3;
             settings_save();
             set_game_title(G.display_type);
         }
         if (want_display != G.display_type && !G.text_mode) {
             game_set_display(want_display);
             want_display = G.display_type;      /* (stays put if HGC_FONT is missing) */
-            if (!cfg.tandy) cfg.mode = display_to_mode(G.display_type);
+            cfg.mode = display_to_mode(G.display_type);
             settings_save();
             set_game_title(G.display_type);
         }
+        int before = G.display_type;
         agi_cycle();
+        if (G.display_type != before) {         /* the game's own Ctrl-R (toggle.monitor) */
+            want_display = G.display_type;
+            cfg.mode = display_to_mode(G.display_type);
+            settings_save();
+            set_game_title(G.display_type);
+        }
     }
     if (G.error[0] && !app_quit) {
         char msg[400];
@@ -651,6 +658,10 @@ int main(int argc, char **argv)
     const char *dir_arg = NULL;
 
     for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--version")) {
+            printf("Leisure Suit Larry 1 remake %s\n", LSL_VERSION);
+            return 0;
+        }
         if (!strcmp(argv[i], "--viewer")) viewer = 1;
         else dir_arg = argv[i];
     }
@@ -665,6 +676,12 @@ int main(int argc, char **argv)
         return 1;
     }
     SDL_SetRenderVSync(ren, 1);
+#ifndef __APPLE__
+    {   /* the window icon (a Mac takes the app's own) */
+        SDL_Surface *ic = SDL_CreateSurfaceFrom(64, 64, SDL_PIXELFORMAT_RGBA32, (void *)icon_rgba, 64 * 4);
+        if (ic) { SDL_SetWindowIcon(win, ic); SDL_DestroySurface(ic); }
+    }
+#endif
 
     /* The game folder: the command line, then the saved one, then ask. */
     if (!(dir_arg && try_game(dir_arg)) && !(cfg.game_dir[0] && try_game(cfg.game_dir))) {

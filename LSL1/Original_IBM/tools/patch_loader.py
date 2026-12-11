@@ -17,10 +17,10 @@ Source 2 loader. The original files are never changed.
 Usage (run from this folder):
   python3 patch_loader.py [SOURCE1_GAME] [SOURCE2_LOADER] [OUT_DIR]
   python3 patch_loader.py --in-place [SOURCE1_GAME] [SOURCE2_LOADER]
-Defaults: ../Source1/Game  ../Source2/SIERRA.COM  ../Source1/Play
+Defaults: ../Game_Files/Game  ../Source2/SIERRA.COM  ../Game_Files/Play
 
 --in-place patches SIERRA.COM and LL.COM in the game folder itself (this is
-how Brett's own Source1/Game is set up). A loader that is already patched is
+how Brett's own Game_Files/Game is set up). A loader that is already patched is
 left alone. Disk1/SIERRA.COM, as extracted by extract_disk.py, stays the
 unpatched original for reference.
 """
@@ -48,9 +48,9 @@ def main():
     a = sys.argv[1:]
     in_place = '--in-place' in a
     a = [x for x in a if x != '--in-place']
-    game = a[0] if len(a) > 0 else '../Source1/Game'
+    game = a[0] if len(a) > 0 else '../Game_Files/Game'
     s2 = a[1] if len(a) > 1 else '../Source2/SIERRA.COM'
-    out = a[2] if len(a) > 2 else '../Source1/Play'
+    out = a[2] if len(a) > 2 else '../Game_Files/Play'
 
     loader = bytearray(open(os.path.join(game, 'SIERRA.COM'), 'rb').read())
     if loader[CALL_OFS:CALL_OFS + 3] == b'\x90\x90\x90' and loader[KEY_OFS:KEY_OFS + 128] != b'k' * 128:

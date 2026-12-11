@@ -19,6 +19,7 @@
 
 #include "defs.asm"
 #include "data.asm"
+#include "ovl.asm"
 
             org $8000
 

@@ -78,13 +78,13 @@ cmd_table:
             dw c_ignblocks, c_obsblocks, c_block, c_unblock, c_get, c_getv, c_drop, c_put ; 58
             dw c_putv, c_getroomv, c_loadsound, c_sound, c_stopsound, c_print, c_printv, c_display ; 60
             dw c_displayv, c_clearlines, c_textscreen, c_graphics, c_cursorchar, c_textattr, c_shake, c_configure ; 68
-            dw c_statuson, c_statusoff, c_setstring, c_todo, c_wordtostring, c_parse, c_getnum, c_preventinput ; 70
-            dw c_acceptinput, c_setkey, c_addtopic, c_addtopicv, c_todo, c_todo, c_todo, c_nothing1 ; 78
-            dw c_todo, c_todo, c_random, c_progcontrol, c_playercontrol, c_todo, c_quit, c_todo ; 80
-            dw c_pause, c_echoline, c_cancelline, c_nothing, c_nothing, c_version, c_scriptsize, c_nothing1 ; 88
+            dw c_statuson, c_statusoff, c_setstring, c_getstring, c_wordtostring, c_parse, c_getnum, c_preventinput ; 70
+            dw c_acceptinput, c_setkey, c_addtopic, c_addtopicv, c_status, c_savegame, c_restoregame, c_nothing1 ; 78
+            dw c_restart, c_showobj, c_random, c_progcontrol, c_playercontrol, c_todo, c_quit, c_todo ; 80
+            dw c_pause, c_echoline, c_cancelline, c_nothing, c_nothing, c_version, c_scriptsize, c_setgameid ; 88
             dw c_nothing1, c_setscan, c_resetscan, c_repositionto, c_repositiontov, c_nothing, c_traceinfo, c_printat ; 90
             dw c_printatv, c_discardviewv, c_cleartextrect, c_nothing, c_setmenu, c_setmenuitem, c_submitmenu, c_enableitem ; 98
-            dw c_disableitem, c_menuinput, c_todo, c_todo, c_todo, c_muln, c_mulv, c_divn ; A0
+            dw c_disableitem, c_menuinput, c_showobjv, c_todo, c_todo, c_muln, c_mulv, c_divn ; A0
             dw c_divv, c_closewindow, c_todo, c_pushscript, c_popscript, c_todo ; A8
 
 ; ------------------------------------------------------------------ helpers
@@ -1363,6 +1363,9 @@ c_configure:
             ld (input_row), a
             ld a, (c_args + 2)
             ld (status_row), a
+            ld a, (pic_row)         ; DS:05DF
+            add a, 21
+            ld (pic_end), a
             or a
             ret
 c_statuson:
@@ -1401,12 +1404,16 @@ css_copy:
             xor a
             ld (de), a
             ret
-c_wordtostring:                     ; AGI 0D70h
+c_wordtostring:                     ; AGI 0D70h: a word of the line typed
+            ld a, (c_args + 1)
+            call word_text
+            push hl
             ld a, (c_args)
             call string_addr
-            ld (hl), 0
-            or a
-            ret                     ; (the words typed: with the parser)
+            ex de, hl
+            pop hl
+            ld b, 39
+            jp css_copy
 c_parse:                            ; AGI 1958h
             ld a, (c_args)
             call string_addr
@@ -1516,43 +1523,344 @@ cq_quit:
             scf
             ret
 
+; AGI 2472h: restart.game: if the player says so (Enter; f16 skips the
+; question), everything back to the start
+c_restart:
+            call sound_stop
+            ld a, (G_FLAGS + 16)
+            or a
+            jp nz, crs_go
+            ld de, $0AD3
+            call ds_message
+            ld bc, $FFFF
+            ld a, $FF
+            call text_print
+            cp 1
+            ret nz
+crs_go:
+            call input_cancel       ; AGI 3726h
+            ld a, (G_FLAGS + F_SOUND)
+            push af
+            call objs_forget        ; AGI 1485h
+            call agi_reset          ; AGI 0FA5h
+            ld a, 1
+            ld (G_FLAGS + F_RESTART), a
+            pop af
+            ld (G_FLAGS + F_SOUND), a
+            ld hl, 0
+            ld (agi_ticks), hl
+            ld (agi_ticks + 2), hl
+            ld a, (trace_logic)     ; AGI 24E7h
+            or a
+            call nz, logic_load_unrecorded
+            call menu_enable_all    ; AGI 9247h
+            scf
+            ret
+
+; AGI 5DF7h: show.obj: view n drawn at the bottom middle with its
+; description in a box, then all as it was
+c_showobjv:
+            ld b, 1
+            call args_v
+c_showobj:
+            ld a, (script_on)       ; AGI 5E1Bh: not noted for a restore
+            push af
+            xor a
+            ld (script_on), a
+            ld a, (c_args)
+            ld hl, G_VIEW_IN
+            call bit_of
+            push af                 ; (loaded already?)
+            ld a, (c_args)
+            call view_load
+            jp c, cso_out
+            ld ix, G_SCRATCH
+            push ix
+            pop hl
+            ld d, h
+            ld e, l
+            inc de
+            ld (hl), 0
+            ld bc, OBJ_SIZE - 1
+            ldir
+            ld a, (c_args)
+            call obj_set_view
+            ld a, 159               ; x = (159 - width) / 2
+            sub (ix + O_XSIZE)
+            srl a
+            ld (ix + O_X), a
+            ld (ix + O_Y), 167
+            ld (ix + O_PRIORITY), 15
+            set 2, (ix + O_FLAGS)   ; OF_FIX_PRI
+            ld (ix + O_NUM), 255
+            call buf_keep           ; AGI 9CF0h: what's under it kept
+            call obj_draw_cel
+            call cso_show
+            ld e, T_VIEW            ; the view's description (bytes 3-4: where)
+            ld a, (c_args)
+            call res_find
+            ld de, 3
+            call res_seek
+            call res_word
+            ld hl, msg_buf
+            ld (hl), 0
+            ld a, d
+            or e
+            jp z, cso_text
+            call res_seek           ; (HL goes)
+            ld hl, msg_buf
+            ld bc, 511
+cso_copy:
+            call res_byte
+            ld (hl), a
+            or a
+            jp z, cso_text
+            inc hl
+            dec bc
+            ld a, b
+            or c
+            jp nz, cso_copy
+            ld (hl), a
+cso_text:
+            ld hl, msg_buf
+            ld bc, $FFFF
+            ld a, $FF
+            call text_print
+            call buf_back           ; AGI 9CF3h
+            call cso_show
+            pop af
+            push af
+            ld a, (c_args)
+            call z, view_discard    ; (it wasn't loaded before)
+cso_out:
+            pop af
+            pop af
+            ld (script_on), a       ; AGI 5F5Ch
+            or a
+            ret
+cso_show:                           ; the object's box onto the screen
+            ld ix, G_SCRATCH
+            ld b, (ix + O_X)
+            ld a, (ix + O_Y)
+            sub (ix + O_YSIZE)
+            inc a
+            ld c, a
+            ld d, (ix + O_XSIZE)
+            ld e, (ix + O_YSIZE)
+            jp show_rect
+
+; the screen buffer kept in pages KEEP_PAGE.. (show.obj), and back
+buf_keep:
+            xor a
+            jp bk_go
+buf_back:
+            ld a, 1
+bk_go:
+            ld (bk_dir), a
+            ld b, 0                 ; B: the page (0-3)
+bk_page:
+            ld a, b
+            add a, KEEP_PAGE
+            nextreg $57, a
+            ld a, b                 ; the buffer's place: B * 2000h
+            add a, a
+            add a, a
+            add a, a
+            add a, a
+            add a, a
+            ld h, a
+            ld l, 0
+            ld de, WINDOW
+            ld a, (bk_dir)
+            or a
+            jp z, bk_copy
+            ex de, hl
+bk_copy:
+            push bc
+            ld a, b
+            cp 3
+            ld bc, $2000
+            jp c, bk_len
+            ld bc, BUF_SIZE - 3 * $2000
+bk_len:
+            ldir
+            pop bc
+            inc b
+            ld a, b
+            cp 4
+            jp c, bk_page
+            ret
+bk_dir:     db 0
+
 ; ------------------------------------------------------------------ menus (the menu itself: step 5)
 
+; (the menus' code and lists are in an overlay: ov_menu.asm)
 c_setmenu:
+            ld hl, OVM_SET_MENU
+            jp ov_menu
 c_setmenuitem:
+            ld hl, OVM_SET_ITEM
+            jp ov_menu
 c_submitmenu:
-            or a
-            ret
+            ld hl, OVM_SUBMIT
+            jp ov_menu
 c_enableitem:
+            ld a, 1
+            jp cei_go
 c_disableitem:
+            xor a
+cei_go:
+            ld (ov_arg), a
+            ld hl, OVM_ENABLE
+            jp ov_menu
+c_menuinput:                        ; AGI 92EAh: the menu comes up next cycle
+            ld a, (G_FLAGS + F_MENU)
             or a
+            ret z
+            ld (menu_wanted), a
+            xor a
             ret
-c_menuinput:
+menu_if_wanted:                     ; AGI 930Ah
+            ld a, (menu_wanted)
             or a
+            ret z
+            ld hl, OVM_RUN
+            jp ov_menu
+menu_enable_all:                    ; AGI 9247h
+            ld hl, OVM_ENABLE_ALL
+            jp ov_menu
+c_status:                           ; AGI 31D8h: the inventory screen
+            ld hl, OVM_INVENTORY
+            jp ov_menu
+c_getstring:                        ; AGI 0C44h
+            ld hl, OVM_GET_STRING
+            jp ov_menu
+
+; ------------------------------------------------------------------ overlays
+;
+; Code that doesn't fit in 8000h-DFFFh lives in pages of its own (ovl.asm)
+; and is switched into slot 0 (0000h-1FFFh) while it runs, in place of the
+; screen buffer's first page. Code there can call anything here; what here
+; reads the buffer (show_rect, show_picture) puts its page back for a
+; while (buf_in, buf_out).
+
+ov_menu:
+            ld a, OV_MENU
+; A = the overlay's page, HL = where in it: run it (keeps A and carry back)
+ov_enter:
+            ld d, a
+            ld a, (ov_cur)          ; (one overlay can call another)
+            ld e, a
+            push de
+            ld a, d
+            ld (ov_cur), a
+            nextreg $50, a
+            ld de, ov_leave
+            push de
+            jp (hl)
+ov_leave:
+            pop de                  ; E: the overlay before
+            push af
+            ld a, e
+            ld (ov_cur), a
+            or a
+            jp nz, ol_page
+            ld a, BUF_PAGE
+ol_page:
+            nextreg $50, a
+            pop af
             ret
-menu_if_wanted:
+; the buffer's first page in slot 0, and the overlay back (keep everything)
+buf_in:
+            push af
+            ld a, (ov_cur)
+            or a
+            jp z, bi_done
+            nextreg $50, BUF_PAGE
+bi_done:
+            pop af
             ret
+buf_out:
+            push af
+            ld a, (ov_cur)
+            or a
+            jp z, bi_done
+            nextreg $50, a
+            pop af
+            ret
+
+ov_cur:     db 0                    ; the overlay in slot 0 (0: none)
+ov_arg:     db 0                    ; a number for it
+menu_wanted: db 0                   ; DS:1D18
 
 ; ------------------------------------------------------------------ the script (what to load again after a restore)
 
-; A = the type, C = the number: noted (AGI 6F2Ch)
+; A = the type, C = the number: noted (AGI 6FEAh), in page SAVE_PAGE at
+; SV_SCRIPT (through slot 7, put back after). Keeps BC, DE.
 script_add:
-            ld a, (script_on)
+            push bc
+            push de
+            ld b, a
+            ld a, (script_on)       ; DS:1703
             or a
-            ret z
-            ld hl, (script_count)
+            jp z, sa_out
+            ld a, (G_FLAGS + F_SCRIPT_BLOCKED)
+            or a
+            jp nz, sa_out
+            ld a, (script_alloc)
+            or a
+            jp z, sa_full
+            ld a, (script_size)
+            ld e, a
+            ld a, (script_count)
+            cp e
+            jp nc, sa_full
+            ld l, a
+            inc a
+            ld (script_count), a
+            ld h, 0
+            add hl, hl
+            ld de, WINDOW + SV_SCRIPT
+            add hl, de
+            push bc
+            ld a, $57
+            call get_reg
+            pop bc
+            nextreg $57, SAVE_PAGE
+            ld (hl), b
             inc hl
-            ld (script_count), hl
+            ld (hl), c
+            nextreg $57, a
+sa_out:
+            pop de
+            pop bc
             ret
-script_reset:                       ; AGI 6FB5h
+sa_full:                            ; (error 11 on the PC)
+            pop de
+            pop bc
+            ld a, (script_size)
+            ld b, a
+            ld a, E_SCRIPT
+            jp agi_fail
+script_reset:                       ; AGI 6FB5h (and recording on: 6FA6h)
+            ld a, (script_size)
+            or a
+            jp z, sr_none
+            ld (script_alloc), a
+sr_none:
             ld hl, 0
             ld (script_count), hl
             ld a, 1
             ld (script_on), a
             ret
-c_scriptsize:
+c_scriptsize:                       ; AGI 70A3h
             ld a, (c_args)
             ld (script_size), a
+            ld a, (script_on)
+            push af
+            call script_reset
+            pop af
+            ld (script_on), a
             or a
             ret
 c_pushscript:                       ; AGI 70C4h
@@ -1566,10 +1874,33 @@ c_popscript:                        ; AGI 70D6h
             or a
             ret
 
-script_on:  db 1
-script_count: dw 0
-script_pushed: dw 0
-script_size: db 0
+script_on:  db 0                    ; DS:1703: noting what's loaded and drawn
+script_alloc: db 0                  ; (the PC's buffer is made once)
+script_count: dw 0                  ; DS:0143
+script_pushed: dw 0                 ; DS:05E1
+script_size: db 50                  ; DS:0141
+
+; ------------------------------------------------------------------ saved games (ov_save.asm)
+
+c_savegame:                         ; AGI 2753h
+            ld hl, OVS_SAVE
+            jr ov_save
+c_restoregame:                      ; AGI 2512h: carry (stop the logics) if it did
+            ld hl, OVS_RESTORE
+            jr ov_save
+c_setgameid:                        ; AGI 0E7Eh
+            ld hl, OVS_GAME_ID
+ov_save:
+            ld a, OV_SAVE
+            jp ov_enter
+; HL = a routine of the program, called from an overlay with the screen
+; buffer's first page back in slot 0 (for what draws into the buffer)
+ov_res_call:
+            call buf_in
+            call ov_jp_hl
+            jp buf_out
+ov_jp_hl:
+            jp (hl)
 
 c_op:       db 0
 c_args:     ds 8

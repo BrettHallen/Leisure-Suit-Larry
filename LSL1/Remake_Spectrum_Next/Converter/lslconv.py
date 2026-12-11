@@ -25,7 +25,7 @@ bytes the PC's did). Later steps add the sound conversion (PCjr notes to
 AY registers) here.
 
 Usage: python3 lslconv.py [--game DIR] [--out DIR]
-  --game  your PC game folder (default ../../Original_IBM/Source1/Game)
+  --game  your PC game folder (default ../../Original_IBM/Game_Files/Game)
   --out   where to write the LSL1 folder (default ../Engine/build/sd)
   --font  the IBM EGA ROM's 8x8 letters, 2048 bytes (default
           ../../Original_IBM/ibm-ega__8x8.bin; without it the Next uses
@@ -95,7 +95,7 @@ def pack(items, aligned=()):
 
 def main():
     ap = argparse.ArgumentParser(description="Make the Spectrum Next remake's files from your PC game.")
-    ap.add_argument("--game", default=str(HERE.parent.parent / "Original_IBM" / "Source1" / "Game"))
+    ap.add_argument("--game", default=str(HERE.parent.parent / "Original_IBM" / "Game_Files" / "Game"))
     ap.add_argument("--out", default=str(HERE.parent / "Engine" / "build" / "sd"))
     ap.add_argument("--font", default=str(HERE.parent.parent / "Original_IBM" / "ibm-ega__8x8.bin"))
     a = ap.parse_args()

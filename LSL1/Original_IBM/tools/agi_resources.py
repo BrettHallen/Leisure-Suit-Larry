@@ -23,11 +23,11 @@ in agi_logic.py and agi_object.py.
 
 Usage as a script (run from tools/):
   python3 agi_resources.py [GAME_DIR]        list every resource
-Default GAME_DIR: ../Source1/Game
+Default GAME_DIR: ../Game_Files/Game
 """
 import os, sys
 
-DEFAULT_GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Source1', 'Game')
+DEFAULT_GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Game_Files', 'Game')
 DIRS = {'logic': 'LOGDIR', 'picture': 'PICDIR', 'view': 'VIEWDIR', 'sound': 'SNDDIR'}
 
 

@@ -3,7 +3,7 @@
 ## TL;DR
 
 * Run `python3 extract_graphics.py` from `tools/`. It reads your own game
-  files in `Source1/Game` and writes PNGs to `extracted/graphics/`
+  files in `Game_Files/Game` and writes PNGs to `extracted/graphics/`
   (git ignores that folder). Open `extracted/graphics/index.html` to browse.
 * There are 43 **pictures** (room backgrounds) and 151 **views** (sprites).
 * Pictures are not bitmaps. They are lists of drawing commands (lines, fills,
@@ -28,7 +28,7 @@ python3 extract_graphics.py --pics 11 --views 0 --modes ega,hercules
 python3 extract_graphics.py --cels             # also one PNG per cel
 ```
 
-Options: `--game DIR` (default `../Source1/Game`), `--out DIR` (default
+Options: `--game DIR` (default `../Game_Files/Game`), `--out DIR` (default
 `../extracted/graphics`), `--modes` (any of `native, ega, cga_rgb, cga_comp,
 hercules`, plus `cga_comp_mono`), `--pics` and `--views` (lists like `1,5-9`).
 It needs Python 3.8 or newer and nothing else. It uses `agi_resources.py` to

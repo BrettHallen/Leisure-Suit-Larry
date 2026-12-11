@@ -2,6 +2,8 @@
 
 ## TL;DR
 
+* [game-files.md](game-files.md): how to set up `Game_Files/Game` from
+  your own disk images.
 * [file-formats.md](file-formats.md): how the data files are laid out
   (directories, VOL archives, logic bytecode, OBJECT, WORDS.TOK).
 * [GRAPHICS.md](GRAPHICS.md): picture and view formats.
@@ -18,7 +20,7 @@
 * [sound.md](sound.md): the SOUND format and how the player drives the PC
   speaker and the Tandy sound chip.
 * Run the tools from `../tools/` with Python 3.8 or newer. They read your
-  own copy of the game from `../Source1/Game` by default and write results
+  own copy of the game from `../Game_Files/Game` by default and write results
   to `../extracted/`, which git ignores. Never commit anything from there.
 
 ## Tools

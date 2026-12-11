@@ -15,7 +15,7 @@
 ; Keys: letters, digits, Space and Enter as they are; Caps Shift for
 ; capitals; Symbol Shift for the Spectrum's symbols. Caps Shift with 5, 6,
 ; 7, 8: the arrows (they walk Larry). Caps Shift + 0 (Delete): backspace.
-; Caps Shift + 1 (Edit): Esc. Inv Video (Caps Shift + 4) then 1-9, 0: the
+; Caps Shift + 1 (Edit): Esc. Caps Shift + 3 (True Video): Tab. Inv Video (Caps Shift + 4) then 1-9, 0: the
 ; function keys F1-F10.
 
 KEYS_MAX    EQU 16
@@ -231,7 +231,7 @@ ks_capped:  ; words: scan code << 8 | ASCII
             dw 0, 'Z', 'X', 'C', 'V'
             dw 'A', 'S', 'D', 'F', 'G'
             dw 'Q', 'W', 'E', 'R', 'T'
-            dw $011B, 0, 0, $FF00, $4B00        ; Edit: Esc; Inv Video; 5: left
+            dw $011B, 0, $0F09, $FF00, $4B00    ; Edit: Esc; True Video: Tab; Inv Video; 5: left
             dw $0E08, 0, $4D00, $4800, $5000    ; Delete; 8 right, 7 up, 6 down
             dw 'P', 'O', 'I', 'U', 'Y'
             dw $1C0D, 'L', 'K', 'J', 'H'
