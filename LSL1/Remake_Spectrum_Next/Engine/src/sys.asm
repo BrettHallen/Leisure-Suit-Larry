@@ -1,0 +1,88 @@
+; Leisure Suit Larry in the Land of the Lounge Lizards (1987) - Spectrum Next remake
+; Dec 2026 using Claude Opus 5.5
+; "Guided" by Brett Hallen
+; Original game by Al Lowe (Sierra On-Line)
+;
+; sys.asm: the Next registers and the files (after the Lemmings remake's).
+
+; A = NextReg A
+get_reg:
+            ld bc, REG_SELECT
+            out (c), a
+            inc b
+            in a, (c)
+            ret
+
+; nothing to do until the next interrupt (the test's model moves its clock on to it)
+idle:
+            ret
+
+; ------------------------------------------------------------------ files
+;
+; esxDOS (RST 08h) needs the 48K BASIC ROM in slots 0-1 and bank 5 in slots
+; 2-3. For now they stay there all the time; once the screen buffer uses
+; slots 2-3, files_on / files_off will put them back around each call.
+; File names are from the NEX's folder. Interrupts are off.
+
+; open the file named at IX: carry if it can't be
+file_open:
+            di
+            ld a, '*'
+            ld b, $01              ; read; the file must exist
+            rst $08
+            db F_OPEN
+            ret c
+            ld (file_handle), a
+            ret
+
+; the next 8K of the file into page A (through slot 7): BC = the bytes read
+file_page:
+            nextreg $57, a
+            ld a, (file_handle)
+            ld ix, WINDOW
+            ld bc, $2000
+            rst $08
+            db F_READ
+            ret nc
+            ld bc, 0
+            ret
+
+file_close:
+            ld a, (file_handle)
+            rst $08
+            db F_CLOSE
+            ret
+
+; the file named at IX into at most B pages from page A: carry if it can't
+; be read; A = the pages it filled
+load_file:
+            ld (lf_page), a
+            ld (lf_first), a
+            push bc
+            call file_open
+            pop bc
+            ret c
+lf_next:
+            push bc
+            ld a, (lf_page)
+            call file_page
+            pop de
+            ld a, b
+            or c
+            jp z, lf_done
+            ld hl, lf_page
+            inc (hl)
+            ld b, d
+            djnz lf_next
+lf_done:
+            call file_close
+            ld a, (lf_first)
+            ld b, a
+            ld a, (lf_page)
+            sub b
+            or a
+            ret
+
+file_handle: db 0
+lf_page:    db 0
+lf_first:   db 0

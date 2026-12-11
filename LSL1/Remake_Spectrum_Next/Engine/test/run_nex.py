@@ -1,0 +1,520 @@
+#!/usr/bin/env python3
+"""
+Leisure Suit Larry in the Land of the Lounge Lizards (1987) - Spectrum Next remake
+Dec 2026 using Claude Opus 5.5
+"Guided" by Brett Hallen
+Original game by Al Lowe (Sierra On-Line)
+
+run_nex.py: the checks without a Next. Loads LSL1.NEX as NextZXOS does and
+runs it on a Z80 emulator (pip install z80), with a model of the Next around
+it (the MMU, the NEXTREG instruction, Layer 2 and its palette, the keyboard
+and esxDOS's file calls on build/sd/LSL1). It is the Lemmings remake's model
+(Remake_Spectrum_Next/Viewer/test/run_nex.py there), cut down to what this
+program uses so far; it grows with the program.
+
+The checks:
+  1. the program starts, loads INDEX.BIN and RES.BIN and reaches its main
+     loop without a red border (any failure message makes the border red)
+  2. the pages it loaded are byte for byte RES.BIN
+  3. the pictures: each one drawn by the program (pic_draw) into its screen
+     buffer must be, byte for byte, the visual and priority screens that
+     Original_IBM/tools/extract_graphics.py draws from the same bytes (the
+     Python port of the PC's picture code, checked against the real
+     interpreter in DOSBox). Then the same with made-up pictures that use
+     the pen (LSL1's own never do): every size, circle and square, solid
+     and splattered, near the edges too
+  4. the viewer's keys (P, O, Space) and screenshots in build/shots
+     (the ROM's letters are stood in for by a font drawn here: the model
+     has no ROM)
+
+Usage: python3 run_nex.py [BUILD-FOLDER]   (needs pip install z80 pillow)
+"""
+import struct
+import sys
+from pathlib import Path
+
+import z80
+
+HERE = Path(__file__).resolve().parent
+ORIG_TOOLS = HERE.parent.parent.parent / "Original_IBM" / "tools"
+ORDER = [5, 2, 0, 1, 3, 4] + list(range(6, 112))
+PAGE = 8192
+ROM = 0xFF
+CPU_HZ = 28_000_000
+SENTINEL = 0x7FF0
+RES_PAGE = 34                          # (as defs.asm)
+BUF_PAGE = 28
+BUF_W, BUF_H = 160, 168
+PIC_TOP = 36
+
+KEYMAP = {"CAPS": (0xFE, 0), "ENTER": (0xBF, 0), "SPACE": (0x7F, 0), "SYM": (0x7F, 1)}
+for row, keys in ((0xFE, "?ZXCV"), (0xFD, "ASDFG"), (0xFB, "QWERT"), (0xF7, "12345"),
+                  (0xEF, "09876"), (0xDF, "POIUY"), (0xBF, "?LKJH"), (0x7F, "??MNB")):
+    for bit, k in enumerate(keys):
+        if k != "?":
+            KEYMAP[k] = (row, bit)
+
+
+def load_map(path):
+    labels = {}
+    for line in Path(path).read_text().splitlines():
+        if ":" in line:
+            a, n = line.split(":", 1)
+            labels[n.strip().lstrip(".")] = int(a, 16)
+    return labels
+
+
+def rom_font_page():
+    """ROM page 1 (2000h-3FFFh) with letters 32-127 at 3D00h, 8 bytes each,
+    in columns 1-6 as the ROM's: drawn from DejaVu Sans Mono"""
+    page = bytearray(PAGE)
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        font = ImageFont.truetype("DejaVuSansMono.ttf", 8)
+    except (ImportError, OSError):
+        return bytes(page)
+    for c in range(32, 128):
+        im = Image.new("L", (6, 8), 0)
+        ImageDraw.Draw(im).text((0, -1), chr(c), fill=255, font=font)
+        for y in range(8):
+            v = 0
+            for x in range(6):
+                if im.getpixel((x, y)) > 100:
+                    v |= 0x40 >> x
+            page[0x1D00 + (c - 32) * 8 + y] = v
+    return bytes(page)
+
+
+class Next:
+    def __init__(self, nex, labels, sd):
+        self.L = labels
+        self.sd = Path(sd)
+        d = Path(nex).read_bytes()
+        assert d[:4] == b"Next" and d[4:8] == b"V1.2", "not a V1.2 .nex"
+        sp, pc = struct.unpack_from("<HH", d, 12)
+        self.pages = {p: bytearray(PAGE) for p in range(224)}
+        o = 512
+        for b in ORDER:
+            if d[18 + b]:
+                self.pages[2 * b][:] = d[o:o + PAGE]
+                self.pages[2 * b + 1][:] = d[o + PAGE:o + 2 * PAGE]
+                o += 2 * PAGE
+        assert o == len(d), "the file's length doesn't match its banks"
+        self.rom = [bytes(PAGE), rom_font_page()]
+        self.m = z80.Z80Machine()
+        self.mmu = [ROM, ROM, 10, 11, 4, 5, 0, 1]     # as the .nex loader leaves it
+        for s in range(8):
+            self._load(s)
+        self.m.pc, self.m.sp = pc, sp
+        self.reg = {0x12: 9, 0x43: 0, 0x70: 0}
+        self.sel = 0
+        self.t = 0
+        self.clip, self.clip_i = [0, 255, 0, 191], 0
+        self.pal = [0] * 256
+        self.pal_i, self.pal_half = 0, None
+        self.files, self.next_handle, self.calls = {}, 1, 0
+        self.port_7ffd = self.port_1ffd = 0
+        self.l2_on = False
+        self.border = 0
+        self.keys = set()
+        self.frames = 0
+        self.m.set_input_callback(self.port_in)
+        self.m.set_output_callback(self.port_out)
+        mem = bytes(self.m.memory[0x8000:labels["code_end"]])
+        self.nextregs = {0x8000 + i for i in range(len(mem) - 1)
+                         if mem[i] == 0xED and mem[i + 1] in (0x91, 0x92)}
+        for a in self.nextregs | {0x0008, labels["idle"], labels["frame_done"], SENTINEL}:
+            self.m.set_breakpoint(a)
+
+    # ---- memory
+    def _load(self, s):
+        p = self.mmu[s]
+        if p == ROM:
+            self.m.memory[s * PAGE:(s + 1) * PAGE] = self.rom[s] if s < 2 else bytes(PAGE)
+        else:
+            self.m.memory[s * PAGE:(s + 1) * PAGE] = bytes(self.pages[p])
+
+    def _save(self, s):
+        p = self.mmu[s]
+        if p != ROM:
+            self.pages[p][:] = bytes(self.m.memory[s * PAGE:(s + 1) * PAGE])
+
+    def remap(self, s, p):
+        self._save(s)
+        for s2 in range(8):
+            if s2 != s and self.mmu[s2] == p:
+                self._save(s2)
+        self.mmu[s] = p
+        self._load(s)
+
+    def page(self, p):
+        for s in range(8):
+            if self.mmu[s] == p:
+                self._save(s)
+        return self.pages[p]
+
+    def set_page(self, p, data):
+        """page p's contents (and the slot it is in, if any)"""
+        self.page(p)
+        self.pages[p][:] = data
+        for s in range(8):
+            if self.mmu[s] == p:
+                self._load(s)
+
+    # ---- the Next registers
+    def nextreg(self, r, v):
+        self.reg[r] = v
+        if 0x50 <= r <= 0x57:
+            self.remap(r - 0x50, v)
+        elif r == 0x1C and v & 1:
+            self.clip_i = 0
+        elif r == 0x18:
+            self.clip[self.clip_i & 3] = v
+            self.clip_i += 1
+        elif r == 0x40:
+            self.pal_i, self.pal_half = v, None
+        elif r == 0x44:
+            if self.pal_half is None:
+                self.pal_half = v
+            else:
+                if (self.reg[0x43] >> 4) & 7 == 1:
+                    self.pal[self.pal_i & 255] = (self.pal_half << 1) | (v & 1)
+                self.pal_i += 1
+                self.pal_half = None
+
+    def port_in(self, port):
+        if port == 0x253B:
+            return self.reg.get(self.sel, 0)
+        if port & 0xFF == 0xFE:
+            v = 0xFF
+            hi = port >> 8
+            for k in self.keys:
+                row, bit = KEYMAP[k]
+                if not hi & (~row & 0xFF):
+                    v &= ~(1 << bit)
+            return v & 0xFF
+        return 0xFF
+
+    def port_out(self, port, v):
+        if port == 0x243B:
+            self.sel = v
+        elif port == 0x253B:
+            self.nextreg(self.sel, v)
+        elif port == 0x123B:
+            if not v & 0x10:
+                self.l2_on = bool(v & 2)
+        elif port == 0x7FFD:
+            self.port_7ffd = v
+        elif port == 0x1FFD:
+            self.port_1ffd = v
+        elif port & 0xFF == 0xFE:
+            self.border = v & 7
+
+    # ---- esxDOS
+    def esxdos(self):
+        m = self.m
+        ret = m.memory[m.sp] | m.memory[(m.sp + 1) & 0xFFFF] << 8
+        m.sp = (m.sp + 2) & 0xFFFF
+        code = m.memory[ret]
+        m.pc = (ret + 1) & 0xFFFF
+        assert self.port_7ffd & 0x10 and self.port_1ffd & 0x04, "esxDOS needs the 48K BASIC ROM paged in"
+        assert self.mmu[:4] == [ROM, ROM, 10, 11], f"esxDOS calls with the memory {self.mmu}"
+        assert not m.iff1, "interrupts off during file calls"
+        self.calls += 1
+        fail = True
+        if code == 0x9A:                # F_OPEN: A drive, IX name, B mode
+            name = bytearray()
+            a = m.ix
+            while m.memory[a]:
+                name.append(m.memory[a])
+                a += 1
+            path = self.sd / name.decode()
+            assert m.a == ord("*") and m.b == 0x01, "open for reading on the current drive"
+            if path.is_file():
+                self.files[self.next_handle] = [path.read_bytes(), 0]
+                m.a = self.next_handle
+                self.next_handle += 1
+                fail = False
+            else:
+                m.a = 5
+        elif code == 0x9D:              # F_READ: A handle, IX address, BC count
+            f = self.files[m.a]
+            n = min(m.bc, len(f[0]) - f[1])
+            assert m.ix >= 0x4000 and m.ix + n <= 0x10000
+            m.memory[m.ix:m.ix + n] = f[0][f[1]:f[1] + n]
+            f[1] += n
+            m.bc = n
+            self.t += n * 20
+            fail = False
+        elif code == 0x9B:              # F_CLOSE
+            del self.files[m.a]
+            fail = False
+        else:
+            raise AssertionError(f"esxDOS call {code:02X}h not modelled")
+        m.f = (m.f | 1) if fail else (m.f & ~1)
+
+    def call(self, addr, a=None):
+        """a routine, as if called, interrupts off; returns when it does"""
+        m = self.m
+        pc = m.pc
+        if a is not None:
+            m.a = a
+        m.sp = (m.sp - 2) & 0xFFFF
+        m.memory[m.sp] = SENTINEL & 0xFF
+        m.memory[(m.sp + 1) & 0xFFFF] = SENTINEL >> 8
+        m.pc = addr
+        self.run()
+        m.pc = pc
+
+    def press(self, *names):
+        """keys held until the program has seen them (two rounds of its main
+        loop), then let go until it has seen that"""
+        self.keys = set(names)
+        f = self.frames
+        self.run(until=lambda: self.frames >= f + 2)
+        self.keys = set()
+        f = self.frames
+        self.run(until=lambda: self.frames >= f + 2)
+
+    def buffer(self):
+        """the AGI screen buffer: 160x168, visual in bits 0-3, priority 4-7"""
+        return b"".join(bytes(self.page(BUF_PAGE + k)) for k in range(4))[:BUF_W * BUF_H]
+
+    def byte(self, label):
+        return self.m.memory[self.L[label]]
+
+    # ---- running
+    def ret(self):
+        m = self.m
+        m.pc = m.memory[m.sp] | m.memory[(m.sp + 1) & 0xFFFF] << 8
+        m.sp = (m.sp + 2) & 0xFFFF
+
+    def run(self, seconds=None, until=None):
+        """run for `seconds` more of the model's clock, or until() is true (checked at each stop)"""
+        m = self.m
+        L = self.L
+        end = None if seconds is None else self.t + int(seconds * CPU_HZ)
+        while True:
+            if end is not None and self.t >= end:
+                return
+            if until and until():
+                return
+            assert not m.iff1, "interrupts on: not modelled yet"
+            budget = 4096 if end is None else max(1, min(4096, end - self.t))
+            m.ticks_to_stop = budget
+            ev = m.run()
+            self.t += budget - m.ticks_to_stop
+            if not ev & 1:
+                continue
+            pc = m.pc
+            if pc in self.nextregs:
+                op = m.memory[pc + 1]
+                if op == 0x91:
+                    self.nextreg(m.memory[pc + 2], m.memory[pc + 3])
+                    m.pc = pc + 4
+                    self.t += 20
+                else:
+                    self.nextreg(m.memory[pc + 2], m.a)
+                    m.pc = pc + 3
+                    self.t += 17
+            elif pc == 0x0008:
+                self.esxdos()
+            elif pc == L["idle"]:
+                self.ret()
+            elif pc == L["frame_done"]:
+                self.frames += 1
+                self.ret()
+            elif pc == SENTINEL:
+                return
+            else:
+                raise AssertionError(f"stopped at {pc:04X}")
+
+    # ---- the screen
+    def screen(self):
+        """Layer 2's 320x256 as RGB (the Next's 9-bit colours)"""
+        assert self.l2_on and (self.reg[0x70] >> 4) & 3 == 1 and self.clip == [0, 159, 0, 255], "Layer 2's set-up"
+        bank = self.reg[0x12]
+        data = b"".join(bytes(self.page(2 * bank + k)) for k in range(10))
+        cols = []
+        for c in self.pal:
+            r, g, b = c >> 6, (c >> 3) & 7, c & 7
+            cols.append(bytes(((r * 255 + 3) // 7, (g * 255 + 3) // 7, (b * 255 + 3) // 7)))
+        rgb = bytearray(320 * 256 * 3)
+        for x in range(320):
+            col = data[x * 256:(x + 1) * 256]
+            for y in range(256):
+                o = (y * 320 + x) * 3
+                rgb[o:o + 3] = cols[col[y]]
+        return bytes(rgb)
+
+    def shot(self, path):
+        from PIL import Image
+        Image.frombytes("RGB", (320, 256), self.screen()).resize((640, 512), Image.NEAREST).save(path)
+
+
+def started(build, L):
+    """the program, run to its main loop (the viewer up, waiting for a key)"""
+    sd = build / "sd" / "LSL1"
+    nx = Next(build / "LSL1.NEX", L, sd)
+    nx.run(until=lambda: nx.frames >= 2)
+    return nx
+
+
+def step0(nx, build):
+    assert nx.border == 0, "the border is red: the program met a problem (see the screenshot)"
+    print(f"1. started and reached its main loop in {nx.t / CPU_HZ:.2f} s of the model's time, "
+          f"{nx.calls} file calls")
+    res = (build / "sd" / "LSL1" / "RES.BIN").read_bytes()
+    pages = len(res) // PAGE
+    got = b"".join(bytes(nx.page(RES_PAGE + k)) for k in range(pages))
+    assert got == res, "the pages loaded aren't RES.BIN"
+    print(f"2. RES.BIN's {pages} pages are in pages {RES_PAGE}-{RES_PAGE + pages - 1}, byte for byte")
+
+
+def resources(build):
+    """{(type, number): bytes} from INDEX.BIN and RES.BIN"""
+    sd = build / "sd" / "LSL1"
+    idx, res = (sd / "INDEX.BIN").read_bytes(), (sd / "RES.BIN").read_bytes()
+    out = {}
+    for t in range(5):
+        for n in range(256):
+            p, o, ln = struct.unpack_from("<BHH", idx, 0x100 + (t * 256 + n) * 5)
+            if p != 0xFF:
+                out[t, n] = res[p * PAGE + o:p * PAGE + o + ln]
+    return out
+
+
+class PenTables:
+    """the tables extract_graphics.Picture needs, from lslconv's pen file"""
+    def __init__(self, pens):
+        self.bin_list = [0x8000 >> i for i in range(16)]
+        self.circles, o = [], 0
+        for size in range(8):
+            n = 2 * size + 1
+            self.circles.append(list(struct.unpack_from(f"<{n}H", pens, o)))
+            o += 2 * n
+
+
+def compare_picture(nx, eg, tables, data, what):
+    """draw `data` with the program and with extract_graphics: the same?"""
+    t = nx.t
+    nx.call(nx.L["pic_draw"], a=what)
+    nx.draw_times.append((nx.t - t) / CPU_HZ)
+    ref = eg.Picture(data, tables)
+    buf = nx.buffer()
+    vis = bytes(b & 15 for b in buf)
+    pri = bytes(b >> 4 for b in buf)
+    bad = [i for i in range(BUF_W * BUF_H) if vis[i] != ref.vis[i] or pri[i] != ref.pri[i]]
+    assert nx.byte("fill_lost") == 0, f"{what}: the fill's stack ran out"
+    if bad:
+        i = bad[0]
+        raise AssertionError(f"{what}: {len(bad)} pixels differ, the first at ({i % BUF_W}, {i // BUF_W}): "
+                             f"visual {vis[i]} not {ref.vis[i]}, priority {pri[i]} not {ref.pri[i]}")
+
+
+def pen_pictures():
+    """made-up pictures that use the pen (F9, FA) every way it can be used"""
+    pics = []
+    for code in range(0x40):
+        if code & 0x08:
+            continue
+        d = bytearray([0xF0, (code * 5) % 15, 0xF2, 9 + code % 6, 0xF9, code, 0xFA])
+        for i, (x, y) in enumerate([(0, 0), (159, 167), (80, 84), (3, 160), (157, 2), (200, 230), (40, 100)]):
+            if code & 0x20:
+                d.append((i * 37 + code) % 0xF0)
+            d += bytes([x, y])
+        d += bytes([0xF1, 0xFA])            # priority only, then both off
+        if code & 0x20:
+            d.append(0x11)
+        d += bytes([60, 60, 0xF3, 0xFF])
+        pics.append(bytes(d))
+    return pics
+
+
+def step1(nx, build):
+    sys.path.insert(0, str(ORIG_TOOLS))
+    import extract_graphics as eg
+    res = resources(build)
+    tables = PenTables(res[4, 2])
+    pics = sorted(n for t, n in res if t == 1)
+    nx.draw_times = []
+    for n in pics:
+        compare_picture(nx, eg, tables, res[1, n], n)
+    ts = nx.draw_times
+    print(f"3. all {len(pics)} pictures: visual and priority screens byte for byte as extract_graphics.py's")
+    print(f"   drawing one takes {min(ts) * 1000:.0f}-{max(ts) * 1000:.0f} ms at 28 MHz "
+          f"(average {sum(ts) / len(ts) * 1000:.0f} ms)")
+    # the pen: made-up pictures put where picture 0's bytes are (the program
+    # reads RES.BIN's copy in the model's memory)
+    keep = bytes(nx.page(16))
+    p, o, ln = struct.unpack_from("<BHH", keep, 0x100 + (1 * 256 + pics[0]) * 5)
+    room = bytearray()
+    for k in range(2):
+        room += nx.page(RES_PAGE + p + k)
+    pens = pen_pictures()
+    for i, d in enumerate(pens):
+        assert o + len(d) <= 2 * PAGE
+        idx2 = bytearray(keep)
+        struct.pack_into("<H", idx2, 0x100 + (1 * 256 + pics[0]) * 5 + 3, len(d))
+        nx.set_page(16, idx2)
+        new = bytes(room[:o]) + d + bytes(room[o + len(d):])
+        for k in range(2):
+            nx.set_page(RES_PAGE + p + k, new[k * PAGE:(k + 1) * PAGE])
+        try:
+            compare_picture(nx, eg, tables, d, pics[0])
+        except AssertionError as e:
+            raise AssertionError(f"pen picture {i} ({d.hex()}): {e}")
+    for k in range(2):
+        nx.set_page(RES_PAGE + p + k, room[k * PAGE:(k + 1) * PAGE])
+    nx.set_page(16, keep)
+    print(f"   and {len(pens)} made-up pictures using the pen (every size and kind), the same")
+
+
+def step1_keys(nx, build):
+    shots = build / "shots"
+    shots.mkdir(exist_ok=True)
+    from PIL import Image
+    def shot(name):
+        Image.frombytes("RGB", (320, 256), nx.screen()).resize((640, 512), Image.NEAREST).save(shots / name)
+    assert nx.byte("view_idx") == 0 and nx.byte("view_pri") == 0
+    shot("pic_first.png")
+    nx.press("P")
+    assert nx.byte("view_idx") == 1, "P: the next picture"
+    nx.press("SPACE")
+    assert nx.byte("view_pri") == 1, "Space: the priority screen"
+    shot("pic_second_priority.png")
+    nx.press("SPACE")
+    nx.press("O")
+    nx.press("O")
+    assert nx.byte("view_idx") == nx.byte("pic_count") - 1, "O from the first: the last"
+    # the screen's picture must be the buffer's, each pixel two wide
+    scr = nx.screen()
+    buf = nx.buffer()
+    for y in range(0, BUF_H, 7):
+        for x in range(0, BUF_W, 3):
+            c = nx.pal[buf[y * BUF_W + x] & 15]
+            for dx in (0, 1):
+                o = ((PIC_TOP + y) * 320 + 2 * x + dx) * 3
+                r, g, b = c >> 6, (c >> 3) & 7, c & 7
+                assert scr[o:o + 3] == bytes(((r * 255 + 3) // 7, (g * 255 + 3) // 7, (b * 255 + 3) // 7))
+    shot("pic_last.png")
+    for _ in range(8):                      # a room: picture 11 (the ninth)
+        nx.press("P")
+    shot(f"pic_{nx.byte('view_idx')}_visual.png")
+    nx.press("SPACE")
+    shot(f"pic_{nx.byte('view_idx')}_priority.png")
+    print(f"4. the keys work; the screen shows the buffer; screenshots in {shots}")
+
+
+def main():
+    build = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "build"
+    L = load_map(build / "main.map")
+    nx = started(build, L)
+    step0(nx, build)
+    step1(nx, build)
+    step1_keys(nx, build)
+    print("all checks passed")
+
+
+if __name__ == "__main__":
+    main()

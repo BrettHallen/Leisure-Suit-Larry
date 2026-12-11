@@ -1,0 +1,22 @@
+#!/bin/sh
+# Leisure Suit Larry (1987) - Spectrum Next remake: builds build/LSL1.NEX.
+#
+#   ./build.sh
+#
+# Put LSL1.NEX in the LSL1 folder that lslconv (../Converter) wrote from
+# your copy of the PC game, at the top of the SD card (/LSL1/LSL1.NEX, with
+# INDEX.BIN and RES.BIN beside it).
+# Needs Python 3 and Boriel's zxbasm assembler:  pip3 install zxbasic
+set -e
+cd "$(dirname "$0")"
+if ! command -v zxbasm >/dev/null 2>&1; then
+    echo "zxbasm not found: install it with  pip3 install zxbasic" >&2
+    exit 1
+fi
+mkdir -p build
+rm -f build/LSL1.NEX
+zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
+python3 tools/make_nex.py build/main.bin build/LSL1.NEX
+if [ -d build/sd/LSL1 ]; then                     # (lslconv's default output: the SD card's folder)
+    cp build/LSL1.NEX build/sd/LSL1/
+fi

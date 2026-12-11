@@ -1,0 +1,192 @@
+# The Spectrum Next remake: the plan
+
+## TL;DR
+
+* We port **the AGI interpreter** to the Next in Z80 assembly, and it runs
+  **the game's own scripts** (the logic bytecode) from your copy of the game.
+  That is how the 1987 PC version worked, so the game plays the same, quirks
+  and all. The analysis in `Original_IBM/docs` tells us what each part must do.
+* A Python script, **lslconv**, packs your game's files into two files for
+  the SD card. The whole game (about 450K) sits in the Next's memory, so it
+  never waits for the SD card while you play.
+* The screen is **Layer 2 at 320x256** with 256 colours. The PC's 320x200
+  EGA screen fits inside it exactly, with the same 16 colours and 8x8
+  letters (40 columns, 25 lines).
+* It runs on an **unexpanded Next** (1MB) with core 3.1.5 or later.
+* The toolchain is the Lemmings Next remake's: Boriel's `zxbasm`, Python 3,
+  `make_nex.py`, and a Python model of the Next for the checks.
+* Step 0, a skeleton that builds, loads your game and checks it, is done.
+* Step 1, drawing the pictures, is done: all 43 come out byte for byte as
+  the PC draws them (visual and priority screens), in 0.2-0.4 seconds each.
+  Step 2 is the views (the sprites).
+* One display mode, EGA, and one sound, the Tandy version on the AY chip:
+  the best of each for the Next.
+
+## 1. The toolchain
+
+| Tool | What | Where |
+|---|---|---|
+| `zxbasm` (Boriel's ZX Basic, `pip3 install zxbasic`) | assembles the Z80 | `Engine/build.sh` |
+| `make_nex.py` | packs the program into `LSL1.NEX` | `Engine/tools/` |
+| `lslconv.py` (Python 3.8+, no extras) | your PC files to `LSL1/RES.BIN` and `INDEX.BIN` | `Converter/` |
+| `run_nex.py` (needs `pip3 install z80 pillow`) | runs `LSL1.NEX` on a model of the Next and checks it; takes screenshots | `Engine/test/` |
+
+This is the same set Brett used for the Lemmings Next remake, and the model
+of the Next is that project's, cut down to what this one uses so far.
+`lslconv` reuses `Original_IBM/tools/agi_resources.py` to read the VOL files,
+so there is one reader for the whole project.
+
+Build and test:
+
+```
+cd LSL1/Remake_Spectrum_Next/Converter
+python3 lslconv.py                  # reads ../../Original_IBM/Source1/Game
+cd ../Engine
+./build.sh                          # build/LSL1.NEX, copied into build/sd/LSL1
+python3 test/run_nex.py             # the checks and build/shots/step0.png
+```
+
+Then copy `Engine/build/sd/LSL1` to the top of the SD card and run
+`/LSL1/LSL1.NEX` from the browser.
+
+## 2. Why an interpreter
+
+Brett chose this for both remakes on 2026-12-11. LSL1's rules are not
+machine code. They are 46 bytecode scripts (165K) that Sierra's interpreter
+runs, with 174 commands and 19 tests. So "porting the logic" means porting
+the interpreter: we write it in Z80, command by command, from the PC's own
+code (the command tables are at DS:061D and DS:08F5 in AGIDATA.OVL), and it
+runs the bytecode from your files. Every room, puzzle, message and joke
+comes from your copy, exactly as Al Lowe wrote it, and none of it goes into
+the repo.
+
+The decompiler and `gameplay.md` tell us what the scripts expect and let us
+test the interpreter one command at a time. The desktop remake
+(`../Remake_SDL3`) is the same design in C, so it is a handy second
+reference: when the Z80 and the C give the same screen, and both match the
+original, we can be confident.
+
+## 3. The display
+
+The PC's EGA screen is 320x200: a status line, the picture (160x168, each
+pixel two dots wide) and the input line, in 25 lines of 8x8 letters.
+
+| Next mode | Fits? |
+|---|---|
+| ULA or Layer 2 256x192 | No: 320 dots don't fit in 256, and halving the width spoils the art |
+| **Layer 2 320x256, 8 bits a dot** | **Yes: 320x200 fits with 28 rows above and below. 80K.** |
+| Layer 2 640x256, 4 bits a dot | Fits too, same 80K, but each game pixel is 4 dots; no gain |
+| Tilemap | No: AGI draws freely, not in tiles |
+
+So Layer 2 at 320x256, palette entries 0-15 set to the EGA colours (each
+EGA level 00h/55h/AAh/FFh becomes the Next's 0/2/5/7 out of 7). The rest of
+the palette is free.
+
+**One display mode: EGA.** Brett chose the best-looking mode for the Next
+(2026-12-11). EGA shows all 16 colours of the art, and the VGA and Tandy
+versions of the 1987 game look the same. CGA (4 colours, dithered) and
+Hercules (mono, and 336 rows, more than Layer 2's 256) would only look
+worse, so the Next has no mode switch.
+
+**Sprites are drawn in software**, as the PC did. AGI hides parts of each
+moving object behind the scenery using the *priority screen*, pixel by
+pixel, and saves the background under each object. Hardware sprites can't
+do per-pixel priority against a picture, so they'd only cause differences.
+
+Layer 2 at 320x256 stores the screen a column at a time (256 bytes per
+column, 32 columns per 8K page). That suits AGI well: each game pixel is two
+dot columns in the same page, and going down a column is just `inc l`.
+
+**Letters**: the PC used the IBM BIOS font, which isn't in the game files.
+Step 0 uses the Next ROM's font, as the Lemmings remake does. *(To check:
+whether AGI 2.917 draws its own letters or calls the BIOS.)*
+
+## 4. Memory and banking
+
+Everything is in 8K pages. An unexpanded Next has pages 0-95.
+
+| Pages | What |
+|---|---|
+| 4, 5, 0 | the program at 8000h-DFFFh (vectors at DF00h, stack below DE00h) |
+| 10-11, 14-15 | banks 5 and 7, left alone (esxDOS and NextZXOS) |
+| 16 | `INDEX.BIN` |
+| 18-27 | Layer 2 (320x256, bank 9) |
+| 28-31 | the AGI screen buffer: 160x168, a byte a pixel, visual colour in the low 4 bits and priority in the high 4, as the PC kept it |
+| 34-89 | `RES.BIN`: the whole game (56 pages) |
+| 1-3, 6-9, 12-13, 17, 32-33, 90-95 | free: more program, the objects' saved backgrounds, the sound data, save-game buffer |
+
+The Z80 sees 64K as eight 8K **slots**. While the game runs:
+
+| Slot | Address | What |
+|---|---|---|
+| 0-3 | 0000h | the screen buffer (26,880 bytes; the rest of the 32K holds the flood fill's seeds). The 48K ROM and bank 5 go back in only during SD card calls |
+| 4-6 | 8000h | the program, its variables (later: 256 vars, 256 flags, strings, 16 objects) and the stack |
+| 7 | E000h | a window: the resource being read (a picture, a logic, a view: read a byte at a time, moving on to the next page as it goes), or Layer 2 |
+
+The screen buffer is in plain sight all the time, which keeps drawing
+simple and quick. If the program outgrows slots 4-6, more code can live in
+free pages and be switched into slot 7 when needed.
+
+Keeping the whole game in memory costs 56 pages and saves all the PC's
+loading and unloading. The scripts' `load.*` and `discard.*` commands become
+bookkeeping only.
+
+## 5. How AGI maps to the Next
+
+| PC (AGI 2.917) | Next |
+|---|---|
+| The cycle: logic 0 runs, objects move, the screen updates, about 20 cycles a second at normal speed (v10 sets the delay) | The same loop, timed by the CTC timer interrupt as in Lemmings (so 50 Hz and 60 Hz Nexts run at the same speed). *(To check: the PC's exact clock in the interpreter.)* |
+| Logic bytecode: 174 actions, 19 tests, `if`/`goto` | A Z80 dispatcher with the same two tables; the resource window gives the bytecode pointer |
+| Pictures: vector commands drawn into the visual and priority screens | A port of the PC's picture routines into the screen buffer, then copied to Layer 2 with each pixel doubled |
+| Views and animated objects: loops, cels, motion, priority, control lines, collisions | A port of the PC's object routines; software drawing with priority, background save and restore, and only the changed areas copied to Layer 2 |
+| Text: message windows, status line, input line, menus | The same layout on the 40x25 text grid |
+| Parser: WORDS.TOK synonym groups, `said()` | Same, reading WORDS.TOK from `RES.BIN` |
+| Sound: PCjr/Tandy note lists, 3 tone voices and noise | The Tandy sound on the AY (see below) |
+| Keyboard: arrows to walk, typing, Esc for menus, function keys | Next keyboard and cursor keys, joystick to walk. The function keys are **Inv Video then a number**: Inv Video (Caps Shift + 4) and then 1-9 for F1-F9, 0 for F10, as Brett's Locomotive BASIC conversion does. The NMI button is left alone: the QL core uses NMI + number, but it gave trouble on the Locomotive conversion |
+| Save and restore to disk | esxDOS writes the save to the SD card |
+
+### Sound
+
+Brett chose the **Tandy / PCjr** sound for the Next (2026-12-11): all three
+tone voices and the noise voice on the AY, which has 3 tone channels and a
+noise generator of its own. There is no PC speaker mode on the Next.
+
+The sounds stay in the game's own format in `RES.BIN`. The player reads
+the notes as the PC did and turns each note's frequency into an AY period
+with a table built into the program (from the chips' clocks, not from the
+game), and each volume into the AY's nearest level. It keeps the PC's
+timing.
+
+## 6. How we check it
+
+As in Lemmings: decide how to verify before writing much code.
+
+* **Pictures** (done): `extract_graphics.py` draws every picture
+  pixel-exact against the real interpreter in DOSBox. The Next's picture
+  code, run in the model, gives the same visual and priority screens for
+  all 43 pictures, byte for byte. LSL1's pictures never use the pen, so 32
+  made-up pictures check the pen too: every size, circle and square, solid
+  and splattered.
+* **Views**: the same, against `extract_graphics.py`'s cels.
+* **Logic**: unit checks per command in the model first. Later, a headless
+  run of the real AGI (on Unicorn, like `lemsim` in Lemmings) to compare
+  variables, flags and object positions cycle by cycle.
+* **Brett on real hardware** for speed, colours, sound and feel.
+
+## 7. Steps
+
+| Step | What you'll see |
+|---|---|
+| 0 | **Done.** The Next sets up the screen, loads your game, checks it and lists what it found |
+| 1 | **Done.** The pictures: a viewer that draws all 43 room pictures (and their priority screens) from your files |
+| 2 | The views: animate every view's loops and cels |
+| 3 | The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
+| 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
+| 5 | The parser, inventory, menus, save and restore: the game is playable |
+| 6 | The Tandy sound on the AY |
+| 7 | Whole-game checks and real-hardware polish |
+
+## 8. Questions for Brett
+
+* None open right now. (Decided 2026-12-11: EGA only, Tandy sound only,
+  function keys as Inv Video then a number.)
