@@ -1,0 +1,212 @@
+# start: skip the quiz, debug mode on
+{wait 60}{alt-x}{wait 5}{enter}{wait 20}{enter}{wait 40}
+{alt-d}{wait 10}{enter}{wait 10}{enter}{wait 10}
+# room 11: into Lefty's
+position{enter}{wait 5}62{enter}{wait 5}134{enter}{wait 10}
+open door{enter}
+# room 15 bar: whiskey
+position{enter}{wait 5}92{enter}{wait 5}134{enter}{wait 10}
+sit{enter}
+buy whiskey{enter}
+{wait 100}
+stand{enter}
+# hallway (14): rose, drunk, bathroom
+tp{enter}{wait 5}14{enter}
+position{enter}{wait 5}50{enter}{wait 5}125{enter}{wait 10}
+get rose{enter}
+position{enter}{wait 5}110{enter}{wait 5}140{enter}{wait 10}
+give whiskey to drunk{enter}
+{wait 60}
+position{enter}{wait 5}100{enter}{wait 5}120{enter}{wait 10}
+open door{enter}
+look{enter}
+# bathroom (13): sit, walls, ring
+position{enter}{wait 5}75{enter}{wait 5}128{enter}{wait 10}
+sit{enter}
+{wait 60}
+{wait 60}
+stand{enter}
+look at wall{enter}
+look at wall{enter}
+look at wall{enter}
+look at wall{enter}
+position{enter}{wait 5}100{enter}{wait 5}140{enter}{wait 10}
+look in sink{enter}
+get ring{enter}
+position{enter}{wait 5}55{enter}{wait 5}136{enter}{wait 10}
+open door{enter}
+# back to the bar: the storeroom door
+tp{enter}{wait 5}15{enter}
+position{enter}{wait 5}140{enter}{wait 5}145{enter}{wait 10}
+!knock{enter}{wait 40}{enter}{wait 40}{enter}ken sent me{enter}
+{wait 60}
+# storeroom (16): the pimp's TV
+use remote{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 50}
+change channel{enter}
+{wait 100}
+tp{enter}{wait 5}17{enter}
+
+# hooker's room (17): candy, out the window
+position{enter}{wait 5}130{enter}{wait 5}145{enter}{wait 10}
+get candy{enter}
+{wait 30}
+position{enter}{wait 5}126{enter}{wait 5}128{enter}{wait 10}
+open window{enter}
+{wait 30}
+climb out window{enter}
+{wait 100}
+
+# alley (12): fall into the bin, hammer
+{left}{wait 60}
+{wait 100}
+look in bin{enter}
+get hammer{enter}
+climb out{enter}
+{wait 100}
+
+# to the street, taxi to the store
+position{enter}{wait 5}2{enter}{wait 5}135{enter}{wait 10}
+{wait 40}
+hail taxi{enter}
+position{enter}{wait 5}80{enter}{wait 5}160{enter}{wait 10}
+enter taxi{enter}
+{wait 100}
+store{enter}
+{wait 300}
+
+pay{enter}
+{wait 100}
+
+get out{enter}
+{wait 60}
+
+# store front (22): phone numbers, the survey
+position{enter}{wait 5}60{enter}{wait 5}135{enter}{wait 10}
+{wait 100}
+{wait 100}
+{wait 100}
+look at phone{enter}
+use phone{enter} >> 5556969 | Eve | lips | dance | brain | apple
+{wait 100}
+{wait 100}
+
+# into the store (21): magazine, wine, a condom
+tp{enter}{wait 5}21{enter}
+{wait 60}
+position{enter}{wait 5}70{enter}{wait 5}154{enter}{wait 10}
+get magazine{enter}
+read magazine{enter}
+position{enter}{wait 5}65{enter}{wait 5}114{enter}{wait 10}
+get wine{enter}
+position{enter}{wait 5}40{enter}{wait 5}130{enter}{wait 10}
+buy condom{enter}
+smooth{enter}
+colored{enter}
+lubricated{enter}
+striped{enter}
+peppermint{enter}
+{wait 100}
+# back outside: answer the phone, wine to the bum, call Sierra
+!tp{enter}{wait 5}22{enter}{wait 20}
+!position{enter}{wait 5}60{enter}{wait 5}135{enter}{wait 10}
+answer phone{enter} >> 
+{wait 100}
+!{wait 40}
+?give wine to bum{enter}
+{wait 100}
+answer phone{enter}
+{wait 100}
+use phone{enter} >> 2096836858
+{wait 100}
+
+# taxi back to Lefty's
+hail taxi{enter}
+position{enter}{wait 5}80{enter}{wait 5}150{enter}{wait 10}
+enter taxi{enter}
+{wait 100}
+{wait 100}
+?bar{enter}
+{wait 300}
+?pay{enter}
+{wait 50}
+?get out{enter}
+{wait 60}
+position{enter}{wait 5}62{enter}{wait 5}134{enter}{wait 10}
+open door{enter}
+position{enter}{wait 5}140{enter}{wait 5}145{enter}{wait 10}
+!knock{enter}{wait 40}{enter}{wait 40}{enter}ken sent me{enter}
+{wait 60}
+
+# the hooker (17), with the condom
+tp{enter}{wait 5}17{enter}
+position{enter}{wait 5}30{enter}{wait 5}148{enter}{wait 10}
+take off clothes{enter}
+{wait 60}
+put on condom{enter}
+get in bed{enter}
+{wait 200}
+{wait 200}
+{wait 200}
+{wait 200}
+{wait 200}
+{wait 200}
+remove condom{enter}
+{wait 60}
+
+# out the window again, down to the street, taxi to the casino
+position{enter}{wait 5}126{enter}{wait 5}128{enter}{wait 10}
+climb out window{enter}
+{wait 100}
+{left}{wait 60}
+{wait 100}
+climb out{enter}
+{wait 100}
+position{enter}{wait 5}2{enter}{wait 5}135{enter}{wait 10}
+{wait 40}
+hail taxi{enter}
+position{enter}{wait 5}80{enter}{wait 5}160{enter}{wait 10}
+enter taxi{enter}
+{wait 100}
+{wait 100}
+?casino{enter}
+{wait 300}
+?pay{enter}
+{wait 50}
+?get out{enter}
+{wait 60}
+
+# casino front (32): the apple man (comes one time in three)
+tp{enter}{wait 5}32{enter}
+{wait 100}
+buy apple{enter}
+{wait 100}
+tp{enter}{wait 5}32{enter}
+{wait 100}
+buy apple{enter}
+{wait 100}
+tp{enter}{wait 5}32{enter}
+{wait 100}
+buy apple{enter}
+{wait 100}
+tp{enter}{wait 5}32{enter}
+{wait 100}
+buy apple{enter}
+{wait 100}
+
+# casino (31): save the game ("casino", slot 1): part 2 starts from it
+tp{enter}{wait 5}31{enter}
+position{enter}{wait 5}30{enter}{wait 5}145{enter}{wait 10}
+!{f5}{wait 30}{enter}{wait 30}{enter}{wait 30}casino{enter}{wait 5}{enter}{wait 40}

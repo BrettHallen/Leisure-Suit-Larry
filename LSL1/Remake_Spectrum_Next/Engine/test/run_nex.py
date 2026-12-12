@@ -340,8 +340,8 @@ class Next:
 
     def esx_path(self, name):
         """a name from the program: in the saves folder if there is one and
-        the name has a folder in it (or is the folder), else beside the NEX"""
-        if self.saves and ("/" in name or name.lower() == "sierra"):
+        it isn't one of the game's own files, else beside the NEX"""
+        if self.saves and name.upper() not in ("RES.BIN", "INDEX.BIN", "LSLCONV.TXT"):
             return Path(self.saves) / name
         return self.sd / name
 

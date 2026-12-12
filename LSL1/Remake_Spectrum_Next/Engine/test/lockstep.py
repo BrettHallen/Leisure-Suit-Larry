@@ -308,7 +308,7 @@ def main():
     ap.add_argument("--reuse", action="store_true", help="use agisim's last records in WORK")
     ap.add_argument("--show", type=int, default=20)
     ap.add_argument("--saves", help="a folder for saved games: the original's go in SAVES/agisim, "
-                    "the Next's in SAVES/next (its LSL1 folder, so SAVES/next/sierra)")
+                    "the Next's in SAVES/next (its LSL1 folder)")
     ap.add_argument("--seed", nargs="*", default=[], help="saved games put in both first")
     ap.add_argument("--shot-keys", action="store_true",
                     help="a screenshot each time a key comes to a wait for one (BUILD/lockstep_keyN.png)")
@@ -327,7 +327,7 @@ def main():
     if a.saves:
         agi_saves = Path(a.saves).resolve() / "agisim"
         next_saves = Path(a.saves).resolve() / "next"
-        for d in (agi_saves, next_saves / "sierra"):
+        for d in (agi_saves, next_saves):
             d.mkdir(parents=True, exist_ok=True)
             for f in a.seed:
                 shutil.copy(f, d)
@@ -395,6 +395,8 @@ def main():
             while p.ticks_this_cycle < nxt["ticks"] - now["ticks"]:
                 p.tick()
     print("%d of %d cycles match." % (checked, len(full)))
+    if p.nx.m.memory[p.L["agi_quit"]]:
+        print("The game quit (quit command) on the Next too.")
     ok = checked >= len(full) - 1
     if a.sound:
         ok = sound_compare(work, p, full[-1]["ticks"]) and ok

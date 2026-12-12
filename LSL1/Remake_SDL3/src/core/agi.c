@@ -265,6 +265,7 @@ void agi_cycle(void)                                        /* AGI 015Bh */
     do agi_wait(0);
     while (G.cycle_ticks < G.var[V_CYCLE_DELAY] && !G.quit && !G.error[0]);
     G.cycle_ticks = 0;
+    G.have_key_reads = 0;
 
     memset(G.controller, 0, sizeof G.controller);           /* AGI 4C23h */
     flag_reset(F_INPUT);

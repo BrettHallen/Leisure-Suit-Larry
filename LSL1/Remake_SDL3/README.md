@@ -121,10 +121,11 @@ and the same file format, so saves can go back and forth between the remake
 and the original (in DOSBox, say).
 
 The remake pretends to be a PC with one drive, C:. Its "C:" is a `saves`
-folder next to `settings.txt`, and the game starts in `\SIERRA` (the
-`saves/sierra` folder). Saves are called `lllllsg.1` to `lllllsg.12`. To use a
-save from DOSBox, copy it into `saves/sierra`. A `saves=` line in
-`settings.txt` can point "C:" somewhere else.
+folder next to `settings.txt`, and the save screens start at `C:\` (the
+`saves` folder itself), as the Spectrum Next remake does. On a real PC they
+started in the game's own folder, usually `\SIERRA`. Saves are called
+`lllllsg.1` to `lllllsg.12`. To use a save from DOSBox, copy it into
+`saves`. A `saves=` line in `settings.txt` can point "C:" somewhere else.
 
 ## Keys (viewer)
 

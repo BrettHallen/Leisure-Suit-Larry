@@ -252,7 +252,7 @@ As in Lemmings: decide how to verify before writing much code.
 | 4 | **Done.** Animated objects, walking, priority and room changes: walk Larry round the game |
 | 5 | **Done.** The parser, inventory, menus, save and restore (the PC's file format: checked byte for byte against the real interpreter, and restoring either side's saves keeps step with it): the game is playable |
 | 6 | **Done.** The Tandy sound on the AY: every byte for the chip checked against the real interpreter's, tick by tick. Since 2026-12-12 the debug commands too (obj.status.v, show.mem, show.pri.screen: Alt-E, I, M, P in Sierra's debug mode), and a remake credit box after version() (`remake_credit`, off in `test/lockstep.py`) |
-| 7 | **Next.** Whole-game checks (a key script that plays the game through, against the real interpreter) and real-hardware polish |
+| 7 | **Done** (2026-12-12). Whole-game check: `test/playthrough.sh` plays the game from start to the ending in lockstep with the real interpreter, about 30,000 cycles, all matching, sound included. It found one bug (parse() has to reset f2 and f4 first: the liquor store's phone call parses twice in one cycle). Brett's hardware testing found another: after a room loaded, the timer ticks owed were handed over one at a time, so animations ran fast for a moment (now all at once, as the PC's timer counted them). Real-hardware polish goes on as Brett tests |
 
 ## 8. Questions for Brett
 

@@ -190,6 +190,7 @@ typedef struct {
 
     int trace_logic;                /* DS:1D08 trace.info: loaded with every room */
     int trace_top, trace_height;    /* DS:1CFE, DS:1D00 */
+    int have_key_reads;             /* have.key event reads this cycle (see logic.c) */
     int extra_credit;               /* remake addition: the remake's credit after version (host sets it) */
     int quiz_cheat;                 /* remake addition: X answers the age quiz (host sets it) */
     int quit;                       /* set by quit */

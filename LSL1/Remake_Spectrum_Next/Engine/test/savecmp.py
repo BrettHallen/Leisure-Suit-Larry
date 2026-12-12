@@ -2,7 +2,7 @@
 """Compare two saved games (the original's format), block by block.
 
 TL;DR:
-    python3 test/savecmp.py build/sv/agisim/lllllsg.1 build/sv/port/sierra/lllllsg.1
+    python3 test/savecmp.py build/sv/agisim/lllllsg.1 build/sv/next/lllllsg.1
 
 Left out on purpose: v8 (free memory), the bytes after the end of each
 string, and the object fields that are pointers into the original's memory

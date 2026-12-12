@@ -678,9 +678,18 @@ thk_next:
             jp z, thk_next
             ld a, l
             or a
-            ret z
+            jp nz, thk_key
+            ld hl, hk_asked         ; No key. On the PC the keyboard interrupt
+            or (hl)                 ; brings keys while a logic loops on
+            ld (hl), 1              ; have.key (logic 55's help screens), but
+            ret z                   ; here keys come in with the timer's ticks:
+            call wait_if_no_event   ; asked again in the same cycle, so a tick
+            xor a                   ; goes by
+            ret
+thk_key:
             ld (G_VARS + V_KEY), a
             jp t_true
+hk_asked:   db 0                    ; have.key found nothing this cycle
 t_strings:                          ; AGI 0EACh
             ld a, (t_args)
             ld de, cs_a

@@ -42,9 +42,14 @@ hw_owing:
             jr nz, hw_one
             call idle
             jr hw_irq
-hw_one:
-            dec (hl)
-            jp agi_tick60
+hw_one:                             ; hand over every tick owed at once: on the
+            dec (hl)                ; PC the timer counted them in real time while
+            call agi_tick60         ; a room loaded, so only one cycle comes early
+            ld hl, irq_ticks        ; (one at a time, the animations ran fast for
+            ld a, (hl)              ; a moment after each new room)
+            or a
+            jr nz, hw_one
+            ret
 hw_by_frame:                        ; (without: the frames, for the test's model)
             ld a, (hw_owed)         ; (the ticks owed by the last frame)
             or a

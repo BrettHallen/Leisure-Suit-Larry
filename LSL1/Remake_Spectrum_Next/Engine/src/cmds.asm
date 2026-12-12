@@ -1414,10 +1414,16 @@ c_wordtostring:                     ; AGI 0D70h: a word of the line typed
             pop hl
             ld b, 39
             jp css_copy
-c_parse:                            ; AGI 1958h
+c_parse:                            ; AGI 1958h: reset f2 and f4 first (so said()
+            xor a                   ; works again on a second parse in the same
+            ld (G_FLAGS + F_INPUT), a   ; cycle), then parse s0-s11 only
+            ld (G_FLAGS + F_PARSED), a
             ld a, (c_args)
+            cp 12
+            jr nc, cp_none
             call string_addr
             call parse_line
+cp_none:
             or a
             ret
 c_getnum:                           ; AGI 7126h

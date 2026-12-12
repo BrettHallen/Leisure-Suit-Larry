@@ -599,7 +599,7 @@ static void run_game(void)
     set_game_title(display);
     SDL_StartTextInput(win);
     /* Saved games: the folder that stands for the original's drive C:
-     * (the save screens start in its "sierra" folder). */
+     * (the save screens start at its top, C:\). */
     if (cfg.saves[0]) {
         save_set_folder(cfg.saves);
     } else {

@@ -21,8 +21,8 @@
 ;      end (AGI 1364h)
 ;
 ; The PC's disk is pretend: drive C: is the folder LSL1.NEX is in, and the
-; current directory is \SIERRA in it (made if it isn't there), so saves go
-; in LSL1/SIERRA/LLLLLSG.1 to .12 as on the PC.
+; current directory is its top, C:\ (Brett's choice, 2026-12-12: the PC
+; game ran in C:\SIERRA), so saves go in LSL1/LLLLLSG.1 to .12.
 ;
 ; The data lives in page SAVE_PAGE (data.asm), seen through slot 7 when
 ; needed (dp_in); esxDOS reads and writes there too (sys.asm esx_call).
@@ -1183,16 +1183,6 @@ s_dialog:
             ld b, 0
             ld a, 15
             call text_set_attr
-            ld a, F_MKDIR           ; (\SIERRA, if it isn't there)
-            ld (esx_fn), a
-            call dp_in
-            ld hl, sd_sierra
-            ld de, D_NAME
-            ld bc, 7
-            ldir
-            ld a, '*'
-            ld hl, D_NAME
-            call esx_call
             call s_dir_prompt
             or a
             jp z, sd_out
@@ -1223,7 +1213,6 @@ sd_out:
             call text_set_attr
             pop af
             ret
-sd_sierra:  db "sierra", 0
 
 ; AGI 863Eh: the directory typed until there is one; A = 1 (0: Esc)
 s_dir_prompt:
@@ -1258,12 +1247,12 @@ sdp_msg:
             ret z
             jp sdp_ask
 
-; AGI 5CEAh: "\SIERRA" (the current directory) into s_dir
+; AGI 5CEAh: "\" (the current directory) into s_dir
 s_cur_dir:
             ld hl, scd_text
             ld de, s_dir
             jp str_copy
-scd_text:   db $5C, "SIERRA", 0
+scd_text:   db $5C, 0
 
 ; AGI 5B15h: is there a directory s_dir (tidied in place)? Carry if not
 s_dir_exists:
@@ -1348,7 +1337,7 @@ s_is_slash:
             ret
 
 ; HL = a DOS name: the file for esxDOS at D_NAME, from LSL1's folder
-; (C:\ is the folder; a name without a \ first is in SIERRA)
+; (C:\ is the folder, and the current directory too)
 s_host_path:
             call dp_in
             ld de, D_NAME
@@ -1371,21 +1360,8 @@ shp_drive:
 shp_rel:
             ld a, (hl)
             call s_is_slash
-            jp nz, shp_cwd
-            inc hl                  ; (from the top: the folder itself)
-            jp shp_copy
-shp_cwd:
-            push hl
-            ld hl, sd_sierra
-            ld bc, 6
-            ldir
-            pop hl
-            ld a, (hl)
-            or a
-            jp z, shp_copy
-            ld a, '/'
-            ld (de), a
-            inc de
+            jp nz, shp_copy
+            inc hl                  ; (from the top: the same)
 shp_copy:
             ld a, (hl)
             inc hl

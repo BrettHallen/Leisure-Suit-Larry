@@ -97,7 +97,8 @@ compared with the disassembly.
   display modes. (The Spectrum Next remake uses Tandy only.)
 * **Saved games.** Decided 2026-12-11: the original's file format. The
   pretend PC has one drive, C:, which is a `saves` folder in the pref path
-  (or `saves=` in `settings.txt`); the game's own directory is `\SIERRA`.
+  (or `saves=` in `settings.txt`). Brett chose (2026-12-12) that the save
+  screens start at `C:\`, like the Next remake, not in `\SIERRA`.
 
 ## Running the checks
 
@@ -121,7 +122,7 @@ first street and compares the two files:
 
 ```
 python3 test/lockstep.py --saves build/sv --cycles 20 --keys "{wait 60}{alt-x}{wait 5}{enter}{wait 20}{enter}{wait 70}{f5}{wait 10}{enter}{wait 10}{enter}{wait 10}test{enter}{wait 10}{enter}{wait 10}"
-python3 test/savecmp.py build/sv/agisim/lllllsg.1 build/sv/port/sierra/lllllsg.1
+python3 test/savecmp.py build/sv/agisim/lllllsg.1 build/sv/port/lllllsg.1
 ```
 
 `--seed FILE` puts a saved game in both save folders first, to check

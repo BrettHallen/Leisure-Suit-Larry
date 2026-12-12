@@ -58,6 +58,10 @@ CODE_PUT_CHAR = 0x29F6     # prints one character at the BIOS cursor (char = fir
 # editor, 1D5Eh a message box with a time limit, 4529h any event, used by
 # the menu).
 CODE_WAIT_POLLS = (0x4620, 0x45DC, 0x1D71, 0x453E)
+# have.key (09BEh) reads one event at 09C5h. Logic 55 (the F1 help screens)
+# loops on it inside one cycle, so from the second read in a cycle on, a
+# read with no event waiting lets time pass like the loops above.
+CODE_HAVE_KEY_READ = 0x09C5
 DS_VARS = 0x0009           # v0..v255
 DS_FLAGS = 0x0109          # f0..f255, 32 bytes, bit 7 of byte 0 = f0
 DS_TICKS = 0x177A          # 1/20 s counter the cycle wait compares with v10
@@ -94,9 +98,11 @@ class DosFile:
 
 
 class AgiSim:
-    def __init__(self, game, args='', save_dir=None, timer_insns=10000, video='ega', verbose=False):
+    def __init__(self, game, args='', save_dir=None, timer_insns=10000, video='ega', verbose=False,
+                 cwd='SIERRA'):
         self.game = os.path.abspath(game)
         self.save_dir = save_dir or tempfile.mkdtemp(prefix='agisim_')
+        self.cwd = cwd             # the current directory on C: ('' = C:\)
         self.timer_insns = timer_insns
         self.verbose = verbose
         self.uc = uc = Uc(UC_ARCH_X86, UC_MODE_16)
@@ -127,6 +133,7 @@ class AgiSim:
         self._stop_reason = None
         self.events = []           # keys and BIOS time reads since the last state() (for lockstep)
         self._poll_resume = None   # wait loop we just gave a tick at
+        self._have_key_reads = 0   # have.key event reads this cycle
         self._need_tick = False    # this cycle hasn't had its timer tick yet
         self._busy_irq = False
         self._last_busy = 0
@@ -259,6 +266,16 @@ class AgiSim:
         self.uc.hook_add(UC_HOOK_CODE, self._put_char, None, a + CODE_PUT_CHAR, a + CODE_PUT_CHAR)
         for site in CODE_WAIT_POLLS:
             self.uc.hook_add(UC_HOOK_CODE, self._wait_poll, None, a + site, a + site)
+        self.uc.hook_add(UC_HOOK_CODE, self._have_key_read, None, a + CODE_HAVE_KEY_READ,
+                         a + CODE_HAVE_KEY_READ)
+
+    def _have_key_read(self, uc, addr, size, _):
+        if self._poll_resume == addr:
+            self._poll_resume = None
+            return
+        self._have_key_reads += 1
+        if self._have_key_reads >= 2:
+            self._wait_poll(uc, addr, size, _)
 
     def _wait_poll(self, uc, addr, size, _):
         # A loop waiting for a key is about to look again, and no event is
@@ -280,6 +297,7 @@ class AgiSim:
         if self.data_seg is None:
             self.data_seg = self.reg(UC_X86_REG_DS)
         self.cycles += 1
+        self._have_key_reads = 0
         self._need_tick = True
         if self.at_cycle:
             self.at_cycle(self)
@@ -595,17 +613,17 @@ class AgiSim:
         elif ah == 0x0E:
             self.set(UC_X86_REG_AX, (ah << 8) | 26)
         elif ah == 0x47:
-            self.uc.mem_write(self.lin(ds, self.reg(UC_X86_REG_SI)), b'SIERRA\0')
+            self.uc.mem_write(self.lin(ds, self.reg(UC_X86_REG_SI)), self.cwd.encode() + b'\0')
         elif ah == 0x3B:
             pass
         elif ah == 0x4E:
             # Find first: the save screens use it (attribute 10h) to check a
-            # directory exists. The disk is pretend: C:\ and its SIERRA
-            # folder (the current one, see 47h) exist, and any folder made
-            # inside the save folder.
+            # directory exists. The disk is pretend: C:\ and the current
+            # folder (SIERRA unless --cwd says otherwise, see 47h) exist, and
+            # any folder made inside the save folder.
             name = self.asciiz(ds, dx).replace('\\', '/').split(':')[-1].strip('/').lower()
             parts = [x for x in name.split('/') if x]
-            if parts and parts[0] == 'sierra':
+            if parts and self.cwd and parts[0] == self.cwd.lower():
                 parts = parts[1:]
             if not os.path.isdir(os.path.join(self.save_dir, *parts)):
                 self.set(UC_X86_REG_AX, 18); ok = False
@@ -778,12 +796,14 @@ def main():
     ap.add_argument('--cycles', type=int, default=100, help='cycles to run after the key script (default 100)')
     ap.add_argument('--dump', help='folder for state.jsonl (every cycle), picture.bin, screen.txt, sound.txt')
     ap.add_argument('--save-dir', help='folder for saved games (default: a new temporary one)')
+    ap.add_argument('--cwd', default='SIERRA',
+                    help='current directory on drive C: (default SIERRA; --cwd= for C:\\, as the remakes use)')
     ap.add_argument('-v', '--verbose', action='store_true', help='log file opens and DOS output')
     ap.add_argument('--selftest', action='store_true', help='check the emulator against known facts and stop')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest(a.game))
-    sim = AgiSim(a.game, args=a.args, save_dir=a.save_dir, verbose=a.verbose)
+    sim = AgiSim(a.game, args=a.args, save_dir=a.save_dir, verbose=a.verbose, cwd=a.cwd)
     log = None
     if a.dump:
         os.makedirs(a.dump, exist_ok=True)

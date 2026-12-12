@@ -334,6 +334,8 @@ avis:       db "Avis Durgan"
 
 ; one cycle of the game (AGI 015Bh)
 agi_cycle:
+            xor a
+            ld (hk_asked), a
             ; AGI 7EB1h: wait until v10 ticks of 1/20 s have gone by, and
             ; for at least one 60 Hz tick (the PC took longer than that for
             ; a cycle's work anyway)

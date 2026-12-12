@@ -87,7 +87,7 @@ symbol as before, so the volume keys and - for phone numbers still work.
 
 | Next | PC | What it does |
 |---|---|---|
-| Symbol Shift + Z | Alt-Z | quit |
+| Symbol Shift + Z | Alt-Z | quit (Enter to confirm: the Next starts again, as the PC went back to DOS) |
 | Symbol Shift + X | Alt-X | skip the age quiz |
 | Symbol Shift + V | Alt-V | which version this is (the credits) |
 | Symbol Shift + D | Alt-D | Sierra's debug mode on or off (on shows the credits too) |
@@ -112,7 +112,7 @@ way Inv Video, then a digit, is a function key.
 
 | Next | PC | What it does |
 |---|---|---|
-| Graph, B | Ctrl-B | the boss key |
+| Graph, B | Ctrl-B | the boss key (to get back, restore a game; with none, F9 starts again) |
 | Graph, C | Ctrl-C | rub out the whole line |
 | Graph, E | Ctrl-E | type the last command again |
 | Graph, J | Ctrl-J | the joystick (does nothing on the Next) |

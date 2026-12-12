@@ -16,7 +16,9 @@
  *
  * The save and restore screens are a port of AGI 851Eh..8BC6h. The
  * original's DOS machine is pretend: drive C: is a folder the host picks
- * (save_set_folder) and the current directory is \SIERRA in it.
+ * (save_set_folder) and the current directory is its top, C:\. (On a PC
+ * the current directory is the one the game was installed in, usually
+ * \SIERRA; Brett chose the top of the folder, like the Next remake.)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,7 +47,7 @@ static int recording;           /* DS:1703 */
 static uint8_t logic_tab[1028]; /* DS:097D */
 
 static char root[1024] = "saves";
-static const char cwd[] = "SIERRA";     /* what int 21h 47h says */
+static const char cwd[] = "";           /* what int 21h 47h says: C:\ */
 
 static char dir_dos[32];        /* DS:1958 the directory the player typed */
 static char desc[32];           /* DS:1C62 */
@@ -59,13 +61,10 @@ static const char *ds_str(int ofs) { return (const char *)G.ds + ofs; }
 
 void save_set_folder(const char *path)
 {
-    char p[1100];
     snprintf(root, sizeof root, "%s", path && path[0] ? path : "saves");
     size_t n = strlen(root);
     while (n > 1 && (root[n - 1] == '/' || root[n - 1] == '\\')) root[--n] = 0;
     make_dir(root);
-    snprintf(p, sizeof p, "%s/sierra", root);
-    make_dir(p);
 }
 
 const char *save_folder(void) { return root; }

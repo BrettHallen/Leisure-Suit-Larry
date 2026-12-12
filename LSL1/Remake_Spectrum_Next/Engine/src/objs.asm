@@ -2200,6 +2200,9 @@ dirty_show:
             ld a, (pic_shown)
             or a
             ret z
+            ld a, (text_mode)       ; (not over text.screen's page)
+            or a
+            ret nz
             ld hl, dirty
 dsh_next:
             push bc

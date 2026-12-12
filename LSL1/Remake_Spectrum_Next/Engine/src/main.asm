@@ -256,11 +256,10 @@ game_stopped:
             ld a, (agi_quit)
             or a
             jp z, game_failed
-            call cls
-            ld de, quit_text
-            ld hl, 8
-            ld a, PIC_TOP + 80
-            jp stop_with
+            di                      ; quit: the PC went back to DOS; the Next
+            nextreg $02, $01        ; starts again (a soft reset, as Lemmings does)
+gq_stop:
+            jr gq_stop
 game_failed:
             call dirty_show
             ld a, C_RED
@@ -825,7 +824,6 @@ too_big_text:   db "RES.BIN is too big for this Next", 0
 no_res_text:    db "Can't read RES.BIN: run lslconv", 0
 short_res_text: db "RES.BIN is shorter than it says", 0
 bad_sum_text:   db "RES.BIN didn't load right (sum)", 0
-quit_text:      db "Thanks for playing.", 0
 stopped_text:   db "Stopped: error ", 0
 about_text:     db " (", 0
 close_text:     db ")", 0

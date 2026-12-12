@@ -5,8 +5,7 @@
 #include <stdint.h>
 
 /* The folder that stands for drive C: of the original's DOS machine. The
- * game's own directory there is \SIERRA (a "sierra" folder inside it),
- * which is where the save screens look first. Made if it isn't there. */
+ * save screens start at its top, C:\. Made if it isn't there. */
 void save_set_folder(const char *path);
 const char *save_folder(void);
 

@@ -49,7 +49,7 @@ def run_agisim(game, keys, cycles, out, save_dir=None, args='-e'):
     cmd = [sys.executable, os.path.join(tools, 'agisim.py'), '--game', game, '--keys', keys,
            '--cycles', str(cycles), '--dump', out, '--args=' + args]
     if save_dir:
-        cmd += ['--save-dir', save_dir]
+        cmd += ['--save-dir', save_dir, '--cwd=']   # the remake's saves start at C:\
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit('agisim failed:\n' + r.stdout + r.stderr)
@@ -115,7 +115,7 @@ def main():
     ap.add_argument('--work', default=os.path.join(ROOT, 'build', 'lockstep'))
     ap.add_argument('--show', type=int, default=20, help='differences to list (default 20)')
     ap.add_argument('--saves', help='folder for saved games: the original uses SAVES/agisim, '
-                    'the port SAVES/port (its C: drive, so files go in SAVES/port/sierra)')
+                    'the port SAVES/port (its C: drive)')
     ap.add_argument('--display', default='ega', choices=sorted(DISPLAYS),
                     help='display: ega (default), rgb (CGA RGB, -r), comp (CGA composite), herc (Hercules)')
     ap.add_argument('--screen', action='store_true',
@@ -138,7 +138,7 @@ def main():
     if a.saves:
         agi_saves = os.path.abspath(os.path.join(a.saves, 'agisim'))
         port_saves = os.path.abspath(os.path.join(a.saves, 'port'))
-        for d in (agi_saves, os.path.join(port_saves, 'sierra')):
+        for d in (agi_saves, port_saves):
             os.makedirs(d, exist_ok=True)
             for f in a.seed:
                 shutil.copy(f, d)

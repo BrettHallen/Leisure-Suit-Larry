@@ -94,9 +94,10 @@ views (put it in the same `LSL1` folder). V switches between them.
 Saves use the PC's own file format, so a game saved on the Next restores
 in the DOS game (and in the desktop remake), and the other way round. The
 Next pretends to be a PC with one drive, C:, which is the `LSL1` folder.
-The game starts in `\SIERRA`, so saves go in `LSL1/SIERRA` (made the first
-time you save or restore), called `lllllsg.1` to `lllllsg.12`. To carry on
-a game from DOSBox, copy its save file into `LSL1/SIERRA`. The newest save
+The game starts in `C:\` (the PC game started in `C:\SIERRA`), so saves
+go straight in the `LSL1` folder, called `lllllsg.1` to `lllllsg.12`. You can
+type another directory, such as `\SIERRA`, when it asks. To carry on a game
+from DOSBox, copy its save file into `LSL1`. The newest save
 is picked first in the list, if your Next has a clock to date the files.
 
 The priority screen is what the game uses for depth (which things Larry
@@ -136,13 +137,37 @@ Tandy's sound chip, tick by tick, and checks the Next's AYs follow them.
 `--shot-keys` one each time a key comes while it waits for one.
 
 `--saves DIR` keeps the saved games each side writes (the PC's in
-`DIR/agisim`, the Next's in `DIR/next/sierra`), and `--seed FILE ...` puts
+`DIR/agisim`, the Next's in `DIR/next`), and `--seed FILE ...` puts
 saved games in both first. `python3 test/savecmp.py A B` compares two saved
 games block by block. For example, save a game in both, then compare them:
 
 ```
 python3 test/lockstep.py --saves /tmp/sv --cycles 20 --keys "{wait 60}{alt-x}{wait 5}{enter}{wait 20}{enter}{wait 40}{f5}{wait 5}{enter}{wait 5}{enter}{wait 5}test{enter}{wait 5}{enter}{wait 20}"
-python3 test/savecmp.py /tmp/sv/agisim/lllllsg.1 /tmp/sv/next/sierra/lllllsg.1
+python3 test/savecmp.py /tmp/sv/agisim/lllllsg.1 /tmp/sv/next/lllllsg.1
+```
+
+### The whole game
+
+`test/playthrough.sh` plays LSL1 from start to finish in lockstep with
+the real interpreter: about 30,000 cycles, a few minutes. Part 1
+(`test/walkthrough1.keys`) goes from the start to the casino and saves
+the game. Part 2 (`test/walkthrough2.keys`) restores the Next's save and
+plays on through Fawn, the wedding, the pills, Faith and the penthouse to
+Eve, the ending (217 of 222 points) and the game's own quit, comparing the
+sound chip bytes too. It uses Sierra's debug mode (Alt-D) to jump between
+rooms (`tp`) and stand in the right spot (`position`), so it is quick, not
+a fair play.
+
+The key scripts are made from the readable steps in
+`test/walkthrough1.txt` and `walkthrough2.txt` by `test/walkthrough.py`,
+which plays each step in agisim, clears the message boxes and prints what
+the game said. Edit a step, rebuild the keys (part 2 needs part 1's save
+in its `--saves` folder first) and run the check again:
+
+```
+python3 test/walkthrough.py test/walkthrough1.txt test/walkthrough1.keys --saves /tmp/w1
+python3 test/walkthrough.py test/walkthrough2.txt test/walkthrough2.keys --saves /tmp/w1
+test/playthrough.sh
 ```
 
 ## What's here
@@ -152,4 +177,4 @@ python3 test/savecmp.py /tmp/sv/agisim/lllllsg.1 /tmp/sv/next/sierra/lllllsg.1
 | `Converter/` | `lslconv.py` and [FORMAT.md](Converter/FORMAT.md), the layout of the files it writes |
 | `Engine/src/` | the Z80 program |
 | `Engine/tools/` | `make_nex.py`, which packs the program into a `.nex`; `keysheet.py`, which makes `KEYS.pdf` from `KEYS.md` (`pip3 install reportlab`) |
-| `Engine/test/` | `run_nex.py`, the model of the Next and the checks; `lockstep.py`, the check against the real interpreter; `savecmp.py`, which compares saved games |
+| `Engine/test/` | `run_nex.py`, the model of the Next and the checks; `lockstep.py`, the check against the real interpreter; `savecmp.py`, which compares saved games; `walkthrough*.txt/.keys`, `walkthrough.py` and `playthrough.sh`, the whole-game check |

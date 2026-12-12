@@ -197,7 +197,15 @@ static int test(int t, const uint8_t **pp)
         if (G.var[V_KEY]) { r = 1; break; }
         {
             int k;
-            do k = event_key(); while (k == -1);
+            do {
+                /* Logic 55 (F1) loops on have.key inside one cycle; on a PC
+                 * the timer keeps running and brings the keys in. From the
+                 * second read in a cycle on, a read with nothing waiting
+                 * lets a tick pass (or a key come), as agisim does. */
+                if (++G.have_key_reads >= 2 && G.ev_head == G.ev_tail)
+                    agi_wait(1);
+                k = event_key();                                    /* AGI 09C5h */
+            } while (k == -1 && !G.error[0] && !G.quit);
             if (k & 0xFF) { G.var[V_KEY] = (uint8_t)k; r = 1; }
         }
         break;

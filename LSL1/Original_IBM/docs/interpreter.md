@@ -172,9 +172,13 @@ file instead of copying them.
 * `--dump` also writes `sound.txt`: every write to the sound ports (C0h,
   42h, 43h, 61h) with its timer tick.
 * `--save-dir DIR` is where the game's saves go (drive C:, directory
-  \SIERRA). int 21h 4Eh and 57h are handled.
+  \SIERRA; `--cwd=` makes the current directory C:\ instead, as both
+  remakes do). int 21h 4Eh and 57h are handled.
 * The menu and inventory event wait (453Eh) counts as a key wait, like
   4620h, 45DCh and 1D71h.
+* have.key's event read (09C5h) counts as a key wait too, but only from the
+  second read in a cycle on (see have.key below). The desktop remake does
+  the same in its have.key.
 
 ## Found while building the Spectrum Next remake: the debug commands
 
@@ -209,3 +213,48 @@ interpreter (code offsets, as above):
   turning debug mode on print the game's credits first, then call it.
 * Actions A3h and A4h (3939h, 394Bh) only set DS:0D07 to 1 or 0. AAh
   (2726h) and ADh (5F67h) are the others LSL1 never uses.
+
+## Found while building the Spectrum Next remake: have.key loops, the boss key
+
+* **have.key** (test 0Dh, 09BEh) loops inside itself only past events that
+  aren't keys (459Eh returns FFFFh); with no event at all it is false. The
+  help screens (logic 55, F1) wait with `if (!have.key()) goto` loops in
+  the logic, so the game stays in one cycle while the keyboard interrupt
+  (int 9) puts the next key in the event queue. The timer keeps running
+  in that loop. A port that takes keys only between cycles hangs here.
+  agisim.py does too, as it gives the timer and keys only at its wait
+  points: adding 09C5h to CODE_WAIT_POLLS, for a second have.key in the
+  same cycle, lets it run. The shared agisim.py now does this.
+* **The boss key** (Ctrl-B, c41, logic 0 does new.room(20)): logic 20
+  draws a random chart picture (20, 29 or 30), turns off the menus and
+  input, and on any key prints "Sorry, but you'll have to restore your
+  game; when you panic, I forget everything!" and calls restore.game. With
+  no saved games that only says there are none, and it starts over. The
+  controllers in logic 0's f109 block still work there: F9 (restart) and
+  Alt-Z (quit) get you out.
+* **quit(0)** (027Fh) asks DS:05E3, "Press ENTER to quit.\nPress ESC to
+  keep playing.", and on Enter the interpreter goes back to DOS.
+
+## Found while building the Spectrum Next remake: the whole-game check
+
+* **parse** (action 75h, 1958h) first resets f2 (input received) and f4
+  (input parsed), then parses the string only if its number is under 12
+  (18ACh). f2 is set again only if a known word was found. The liquor
+  store phone call (logic 22, 555-8039) does get.string and parse twice
+  in the same cycle ("what do you want to buy?", then "where do you want
+  it delivered?"): the first said() that matches sets f4, so without the
+  reset the second answer is never understood.
+* **Debug mode costs memory.** While f32 (debug) is set, logic 0 loads
+  logics 52 and 53 again after every new.room. At the blackjack table
+  (room 38) the first deal then stops with "No memory. Want 1476, have
+  1326" (in agisim), and Enter goes back to DOS. The heap is the rest of
+  the data segment, so it doesn't depend on how much memory the PC has.
+  With debug mode off the game deals fine.
+* **f48 holds the room.** Logic 0 skips new.room.v(v76) while f48 is set
+  (it zeroes v76 instead); debug mode shows an "H" at the end of the
+  status line then. Scenes set it, for example the blackjack table until
+  you stand up, and Fawn's dance.
+* **The cycle wait after a long load.** The timer interrupt counts the
+  cycle's ticks (DS:177A) in real time, even while a room loads and draws.
+  So after a slow room change the next cycle starts at once and the count
+  goes back to 0: only one cycle comes early, then the speed is normal.

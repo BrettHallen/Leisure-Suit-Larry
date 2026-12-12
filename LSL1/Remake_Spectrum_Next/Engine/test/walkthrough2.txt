@@ -1,0 +1,192 @@
+# part 2 starts by restoring the "casino" save that part 1 ends with (room 31, 77 points, debug on)
+!{wait 60}{alt-x}{wait 5}{enter}{wait 20}{enter}{wait 40}{f7}{wait 30}{enter}{wait 30}{enter}{wait 60}{enter}{wait 40}
+# debug mode keeps logics 52+53 loaded: blackjack then runs out of memory
+# (faithful), so walk in from the casino front with debug off
+tp{enter}{wait 5}32{enter}{wait 40}
+position{enter}{wait 5}75{enter}{wait 5}108{enter}{wait 10}
+{alt-d}{wait 10}
+!{up}{wait 18}{up}{wait 1}
+!{left}{wait 40}{left}{wait 1}
+sit{enter}
+{wait 20}
+{f4}
+{wait 60}
+{f8}
+{wait 100}
+{f4}
+{wait 60}
+{f8}
+{wait 100}
+{f4}
+{wait 60}
+{f6}
+{wait 60}
+{f8}
+{wait 100}
+stand up{enter}
+{wait 60}
+# debug on again; money for Fawn and the chapel
+!{alt-d}{wait 10}{enter}{wait 10}{enter}{wait 10}
+set var{enter} >> 90 | 250
+{wait 10}
+# disco pass from the elevator lobby ashtray
+tp{enter}{wait 5}35{enter}{wait 40}
+position{enter}{wait 5}75{enter}{wait 5}158{enter}{wait 10}
+look in ashtray{enter}
+get card{enter}
+{wait 40}
+# disco outside (23): show the pass
+tp{enter}{wait 5}23{enter}{wait 40}
+position{enter}{wait 5}75{enter}{wait 5}124{enter}{wait 10}
+show card{enter}
+{wait 60}
+position{enter}{wait 5}82{enter}{wait 5}119{enter}{wait 10}
+!{up}{wait 40}
+!{left}{wait 3}{left}{wait 1}
+!{up}{wait 30}
+# Fawn's table (24), close-up (25)
+!{up}{wait 2}
+position{enter}{wait 5}115{enter}{wait 5}122{enter}{wait 10}
+sit{enter}
+look at girl{enter}
+{wait 40}
+give rose to girl{enter}
+{wait 40}
+give candy to girl{enter}
+{wait 40}
+give ring to girl{enter}
+{wait 40}
+dance{enter}
+{wait 60}
+stand up{enter}
+!{down}{wait 20}
+!{left}{wait 50}
+!{up}{wait 20}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+position{enter}{wait 5}115{enter}{wait 5}122{enter}{wait 10}
+sit{enter}
+look at girl{enter}
+{wait 60}
+give money to girl{enter}
+{wait 100}
+{wait 100}
+# chapel (34): marry Fawn
+stand up{enter}
+tp{enter}{wait 5}34{enter}{wait 40}
+position{enter}{wait 5}75{enter}{wait 5}122{enter}{wait 10}
+marry fawn{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+# wine delivery from the store front phone
+tp{enter}{wait 5}22{enter}{wait 40}
+position{enter}{wait 5}60{enter}{wait 5}135{enter}{wait 10}
+use phone{enter} >> 5558039 | wine | honeymoon suite
+{wait 100}
+# elevator to floor 4, honeymoon suite
+tp{enter}{wait 5}35{enter}{wait 40}
+position{enter}{wait 5}76{enter}{wait 5}115{enter}{wait 10}
+push four{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+position{enter}{wait 5}10{enter}{wait 5}130{enter}{wait 10}
+knock{enter}
+{wait 100}
+{wait 100}
+position{enter}{wait 5}97{enter}{wait 5}120{enter}{wait 10}
+pour wine{enter}
+{wait 40}
+make love{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+cut rope with knife{enter}
+{wait 60}
+get rope{enter}
+{wait 60}
+# pills: from the hooker's window onto the fire escape (12)
+tp{enter}{wait 5}17{enter}{wait 40}
+position{enter}{wait 5}126{enter}{wait 5}128{enter}{wait 10}
+climb out window{enter}
+{wait 100}
+tie rope to me{enter}
+{wait 40}
+position{enter}{wait 5}90{enter}{wait 5}62{enter}{wait 10}
+tie rope to railing{enter}
+{wait 40}
+get pills{enter}
+{wait 60}
+break window with hammer{enter}
+{wait 60}
+get pills{enter}
+{wait 60}
+climb back on balcony{enter}
+{wait 40}
+# Faith on floor 8 (42)
+tp{enter}{wait 5}35{enter}{wait 40}
+position{enter}{wait 5}76{enter}{wait 5}115{enter}{wait 10}
+push eight{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+position{enter}{wait 5}125{enter}{wait 5}140{enter}{wait 10}
+look at girl{enter}
+{wait 60}
+give pills to girl{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+push button{enter}
+{wait 60}
+position{enter}{wait 5}147{enter}{wait 5}115{enter}{wait 10}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+# penthouse bedroom (45): the doll in the closet
+tp{enter}{wait 5}45{enter}{wait 40}
+position{enter}{wait 5}110{enter}{wait 5}128{enter}{wait 10}
+open closet{enter}
+{wait 60}
+position{enter}{wait 5}122{enter}{wait 5}126{enter}{wait 10}
+look in closet{enter}
+get doll{enter}
+{wait 40}
+blow up doll{enter}
+{wait 100}
+use doll{enter}
+{wait 40}
+use doll{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+# Eve in the hot tub (43)
+position{enter}{wait 5}90{enter}{wait 5}120{enter}{wait 10}
+get in hot tub{enter}
+{wait 100}
+{wait 100}
+look at girl{enter}
+{wait 60}
+give apple to girl{enter}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
+{wait 100}
