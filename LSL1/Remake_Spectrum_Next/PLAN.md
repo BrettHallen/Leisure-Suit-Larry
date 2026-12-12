@@ -246,13 +246,13 @@ As in Lemmings: decide how to verify before writing much code.
 | Step | What you'll see |
 |---|---|
 | 0 | **Done.** The Next sets up the screen, loads your game, checks it and lists what it found |
-| 1 | **Done.** The pictures: a viewer that draws all 43 room pictures (and their priority screens) from your files |
+| 1 | **Done.** The pictures: a viewer that draws all 43 room pictures (and their priority screens) from your files. Since 2026-12-12 it is a program of its own, `LSL1VIEW.NEX` (`src/viewer.asm`: `main.asm` built with `VIEWER` defined), so the game has room to grow |
 | 2 | **Done.** The views: animate every view's loops and cels |
-| 3 | **Under way.** The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
-| 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
+| 3 | **Done.** The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
+| 4 | **Done.** Animated objects, walking, priority and room changes: walk Larry round the game |
 | 5 | **Done.** The parser, inventory, menus, save and restore (the PC's file format: checked byte for byte against the real interpreter, and restoring either side's saves keeps step with it): the game is playable |
-| 6 | **Done.** The Tandy sound on the AY: every byte for the chip checked against the real interpreter's, tick by tick |
-| 7 | Whole-game checks and real-hardware polish |
+| 6 | **Done.** The Tandy sound on the AY: every byte for the chip checked against the real interpreter's, tick by tick. Since 2026-12-12 the debug commands too (obj.status.v, show.mem, show.pri.screen: Alt-E, I, M, P in Sierra's debug mode), and a remake credit box after version() (`remake_credit`, off in `test/lockstep.py`) |
+| 7 | **Next.** Whole-game checks (a key script that plays the game through, against the real interpreter) and real-hardware polish |
 
 ## 8. Questions for Brett
 

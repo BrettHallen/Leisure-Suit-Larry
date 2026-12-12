@@ -175,3 +175,37 @@ file instead of copying them.
   \SIERRA). int 21h 4Eh and 57h are handled.
 * The menu and inventory event wait (453Eh) counts as a key wait, like
   4620h, 45DCh and 1D71h.
+
+## Found while building the Spectrum Next remake: the debug commands
+
+LSL1's debug mode (Alt-D, logic 0 sets f32 and loads logic 52) uses three
+commands no other part of the game does. Read from the decrypted
+interpreter (code offsets, as above):
+
+* **obj.status.v** (action 85h, 71EEh, one variable). It formats DS:1709,
+  `"Object %d:\nx: %d  xsize: %d\ny: %d  ysize: %d\npri: %d\nstepsize: %d"`,
+  with sprintf (2374h): the object's number, then its words x (+3), xsize
+  (+1Ah), y (+5), ysize (+1Ch) and its bytes priority (+24h) and step size
+  (+1Eh). Then it prints it in a message box (1CE8h). No range check: logic
+  52 keeps the number to 15. Alt-E shows object 0, Alt-I asks for one.
+* **show.mem** (action 87h, 14BDh). Formats DS:0A11, `"heapsize: %u\nnow:
+  %u  max: %u\nrm.0, etc.: %u\nmax script: %d"`, as a box. The figures are
+  the heap's, each less its base DS:0A4F: heapsize from DS:0A53, now
+  DS:0A4D (the top, moved by the allocator at 13D0h), max DS:0A57 (the
+  highest top, kept by the allocator), rm.0 DS:0A51 (the top once room 0's
+  set-up is done; new.room goes back to it). "max script" is DS:1705, the
+  most script entries there have been (set at 7061h when an entry is
+  added; never reset). In agisim (640K) a game in room 11 shows heapsize
+  57744, now 51666, rm.0 22891, max script 32. The heap holds each
+  resource plus a small record (logic 52, 867 bytes, takes 877).
+* **show.pri.screen** (action 1Dh, 7254h). Sets DS:174B, calls 547Eh,
+  waits for Enter or Esc (4618h), calls 547Eh again and clears DS:174B.
+  With DS:174B set, 547Eh rotates every byte of the 160x168 buffer by four
+  bits (the priority and colour nibbles swap places), then shows the
+  picture area. So the first call shows the priority screen and the second
+  swaps the buffer back. The status line and input line stay as they were.
+* **version** (action 8Dh, 7275h) prints DS:0AA3, `"Adventure Game
+  Interpreter\n      Version 2.917"`, in a message box. Both Alt-V and
+  turning debug mode on print the game's credits first, then call it.
+* Actions A3h and A4h (3939h, 394Bh) only set DS:0D07 to 1 or 0. AAh
+  (2726h) and ADh (5F67h) are the others LSL1 never uses.

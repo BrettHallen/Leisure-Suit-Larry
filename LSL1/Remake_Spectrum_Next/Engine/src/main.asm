@@ -11,7 +11,8 @@
 ; Step 0 (the skeleton): sets up the Next (28 MHz, Layer 2 at 320x256 with
 ; the 16 EGA colours), loads INDEX.BIN and the whole game (RES.BIN) into
 ; memory and checks it arrived whole.
-; Step 1: a viewer for the game's pictures, drawn as the PC draws them.
+; Step 1: a viewer for the game's pictures, drawn as the PC draws them
+; (now LSL1VIEW.NEX, src/viewer.asm: the code is here, under VIEWER).
 ; Step 2: the views too, animated.
 ;
 ; Assemble with Boriel's zxbasm (pip install zxbasic):
@@ -184,6 +185,7 @@ copy_font:
             or c
             jp nz, copy_font
 no_font:
+#ifdef VIEWER
             nextreg $57, IDX_PAGE   ; the pictures there are
             ld hl, WINDOW + IX_TABLES + T_PICTURE * 256 * IX_ENTRY
             ld de, pic_list
@@ -230,16 +232,15 @@ fv_next:
             ld (view_count), a
             or a
             jp z, bad_index
+#endif
             nextreg $50, BUF_PAGE   ; the screen buffer in slots 0-3 from now on
             nextreg $51, BUF_PAGE + 1
             nextreg $52, BUF_PAGE + 2
             nextreg $53, BUF_PAGE + 3
             call make_rows
-            ld a, $FE               ; V held: the picture and view viewer
-            in a, ($FE)
-            bit 4, a
-            jp z, viewer
-            ; fall into the game
+#ifdef VIEWER
+            jp viewer               ; (LSL1VIEW.NEX: src/viewer.asm)
+#endif
 
 ; ------------------------------------------------------------------ the game
 
@@ -356,6 +357,7 @@ rc_next:
             djnz rc_page
             ret
 
+#ifdef VIEWER
 ; ------------------------------------------------------------------ the viewer (steps 1 and 2)
 ;
 ; Shows the game's pictures (drawn by picture.asm as the PC draws them) or
@@ -783,6 +785,8 @@ rk_done:
             ld a, c
             ret
 
+#endif
+
 #include "sys.asm"
 #include "screen.asm"
 #include "resource.asm"
@@ -798,6 +802,7 @@ rk_done:
 
 title_text:     db "Leisure Suit Larry  -  Spectrum Next", 0
 loading_text:   db "Loading your game...", 0
+#ifdef VIEWER
 hint_pics:      db "O/P or ", 27, 26, ": picture  Space: priority", 0
                 db "V: the views", 0
 hint_views:     db "O/P or ", 27, 26, ": view  Q/A or ", 24, 25, ": loop", 0
@@ -813,6 +818,7 @@ loop_text:      db "   loop ", 0
 cel_text:       db "   cel ", 0
 slash_text:     db "/", 0
 blank_text:     db "  ", 0
+#endif
 no_index_text:  db "Can't read INDEX.BIN: run lslconv", 0
 bad_index_text: db "INDEX.BIN is from another lslconv", 0
 too_big_text:   db "RES.BIN is too big for this Next", 0
@@ -828,6 +834,7 @@ res_name:       db "RES.BIN", 0
 idx_magic:      db "LSL1IDX", 3
 
 res_pages:  db 0
+#ifdef VIEWER
 pic_count:  db 0
 view_idx:   db 0
 view_pri:   db 0
@@ -843,6 +850,7 @@ keys_last:  db $FF
 sp_tmp:     db 0
 pic_list:   ds 256
 view_list:  ds 256
+#endif
 res_sum:    dw 0
 rom_font:   db 0                    ; 1: keep the ROM's letters (make_nex.py sets it for LSL1N.NEX)
 font:       ds 1024                 ; letters 0-127, 8 bytes each

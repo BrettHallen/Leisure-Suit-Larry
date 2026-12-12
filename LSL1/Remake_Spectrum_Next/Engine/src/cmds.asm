@@ -67,7 +67,7 @@ cmd_table:
             dw c_todo, c_inc, c_dec, c_assignn, c_assignv, c_addn, c_addv, c_subn          ; 00
             dw c_subv, c_lindv, c_rind, c_lindn, c_set, c_reset, c_toggle, c_setv          ; 08
             dw c_resetv, c_togglev, c_newroom, c_newroomv, c_loadlogic, c_loadlogicv, c_call, c_callv ; 10
-            dw c_loadpic, c_drawpic, c_showpic, c_discardpic, c_overlaypic, c_todo, c_loadview, c_loadviewv ; 18
+            dw c_loadpic, c_drawpic, c_showpic, c_discardpic, c_overlaypic, c_showpri, c_loadview, c_loadviewv ; 18
             dw c_discardview, c_animate, c_unanimate, c_draw, c_erase, c_position, c_positionv, c_getposn ; 20
             dw c_reposition, c_setview, c_setviewv, c_setloop, c_setloopv, c_fixloop, c_releaseloop, c_setcel ; 28
             dw c_setcelv, c_lastcel, c_curcel, c_curloop, c_curview, c_numloops, c_setpri, c_setpriv ; 30
@@ -80,7 +80,7 @@ cmd_table:
             dw c_displayv, c_clearlines, c_textscreen, c_graphics, c_cursorchar, c_textattr, c_shake, c_configure ; 68
             dw c_statuson, c_statusoff, c_setstring, c_getstring, c_wordtostring, c_parse, c_getnum, c_preventinput ; 70
             dw c_acceptinput, c_setkey, c_addtopic, c_addtopicv, c_status, c_savegame, c_restoregame, c_nothing1 ; 78
-            dw c_restart, c_showobj, c_random, c_progcontrol, c_playercontrol, c_todo, c_quit, c_todo ; 80
+            dw c_restart, c_showobj, c_random, c_progcontrol, c_playercontrol, c_objstatusv, c_quit, c_showmem ; 80
             dw c_pause, c_echoline, c_cancelline, c_nothing, c_nothing, c_version, c_scriptsize, c_setgameid ; 88
             dw c_nothing1, c_setscan, c_resetscan, c_repositionto, c_repositiontov, c_nothing, c_traceinfo, c_printat ; 90
             dw c_printatv, c_discardviewv, c_cleartextrect, c_nothing, c_setmenu, c_setmenuitem, c_submitmenu, c_enableitem ; 98
@@ -1484,14 +1484,257 @@ c_closewindow:
             call text_close_window
             or a
             ret
-c_version:
+c_version:                          ; AGI 7275h
             ld de, $0AA3
             call ds_message
             ld bc, $FFFF
             ld a, $FF
             call text_print
+            ld a, (remake_credit)   ; the remake's own credit, one more box (not
+            or a                    ; the PC's: test/lockstep.py turns it off)
+            ret z
+            ld hl, credit_text
+            ld bc, $FFFF
+            ld a, $FF
+            call text_print
             or a
             ret
+remake_credit: db 1
+credit_text: db "Spectrum Next remake Dec 2026", 10, "       Claude Opus 5.5", 0
+
+; ------------------------------------------------------------------ the debug commands (logic 52)
+
+#ifdef VIEWER
+c_showpri:                          ; (the viewer runs no logics: room for it)
+c_objstatusv:
+c_showmem:
+            jp c_todo
+#else
+
+c_showpri:                          ; AGI 7254h: show.pri.screen
+            call show_pri_picture   ; (the PC swaps the buffer's nibbles and shows
+            call key_wait_enter_esc ; it, then swaps them back)
+            call show_picture
+            or a
+            ret
+
+c_objstatusv:                       ; AGI 71EEh: obj.status.v
+            ld a, (c_args)
+            call var_of
+            ld (fmt_args), a
+            ld hl, fmt_args + 1
+            ld (hl), 0
+            call obj_ix
+            ld de, fmt_args + 2     ; then x, xsize, y, ysize (words), pri,
+            ld a, O_X               ; stepsize (bytes)
+            call os_word
+            ld a, O_XSIZE
+            call os_word
+            ld a, O_Y
+            call os_word
+            ld a, O_YSIZE
+            call os_word
+            ld a, O_PRIORITY
+            call os_byte
+            ld a, O_STEP_SIZE
+            call os_byte
+            ld de, $1709            ; "Object %d:\nx: %d  xsize: %d..."
+            jp fmt_print
+; A = an offset in object IX: its word (or byte) to DE, DE moved on
+os_word:
+            call os_at
+            ld a, (hl)
+            ld (de), a
+            inc de
+            inc hl
+            ld a, (hl)
+            ld (de), a
+            inc de
+            ret
+os_byte:
+            call os_at
+            ld a, (hl)
+            ld (de), a
+            inc de
+            xor a
+            ld (de), a
+            inc de
+            ret
+os_at:
+            push ix
+            pop hl
+            add a, l
+            ld l, a
+            ret nc
+            inc h
+            ret
+
+; AGI 14BDh: show.mem. The PC's figures are its heap's. The Next has no
+; heap (all the game is in memory from the start), so the remake shows the
+; game data loaded now (its length in bytes), the most it has seen, and
+; logic 0's length for "rm.0, etc.". heapsize is the PC's own, as the
+; original shows it on a 640K PC. max script is the same as the PC's.
+c_showmem:
+            ld hl, 57744            ; heapsize
+            ld (fmt_args), hl
+            call mem_loaded         ; now
+            ld (fmt_args + 2), hl
+            ld de, (mem_max)        ; max
+            or a
+            sbc hl, de
+            add hl, de
+            jp c, sm_max
+            ld (mem_max), hl
+sm_max:
+            ld hl, (mem_max)
+            ld (fmt_args + 4), hl
+            ld hl, 0                ; rm.0, etc.
+            ld (ml_sum), hl
+            xor a
+            ld e, a
+            call ml_add
+            ld hl, (ml_sum)
+            ld (fmt_args + 6), hl
+            ld a, (script_max)      ; max script
+            ld l, a
+            ld h, 0
+            ld (fmt_args + 8), hl
+            ld de, $0A11            ; "heapsize: %u\nnow: %u  max: %u..."
+            ; (falls through)
+
+; DE = a C format in AGIDATA (only %d and %u: numbers from fmt_args on),
+; in a message box, as the PC's sprintf then print (1CE8h)
+fmt_print:
+            call ds_message         ; HL = it, in msg_buf
+            ld de, msg_buf2
+            ld ix, fmt_args
+fm_next:
+            ld a, (hl)
+            inc hl
+            cp '%'
+            jp z, fm_num
+            ld (de), a
+            inc de
+            or a
+            jp nz, fm_next
+            ld hl, msg_buf2
+            ld bc, $FFFF
+            ld a, $FF
+            call text_print
+            or a
+            ret
+fm_num:
+            inc hl                  ; (the d or u)
+            push hl
+            ld l, (ix + 0)
+            ld h, (ix + 1)
+            inc ix
+            inc ix
+            ld b, 0                 ; the digits, last first, on the stack
+fm_div:
+            push bc
+            ld c, 10
+            call div16_8
+            pop bc
+            push af
+            inc b
+            ld a, h
+            or l
+            jp nz, fm_div
+fm_digit:
+            pop af
+            add a, '0'
+            ld (de), a
+            inc de
+            djnz fm_digit
+            pop hl
+            jp fm_next
+
+; HL = the length in bytes of the logics, pictures, views and sounds loaded
+mem_loaded:
+            ld hl, 0
+            ld (ml_sum), hl
+            ld a, (lg_count)
+            or a
+            jp z, ml_bits
+            ld b, a
+            ld ix, G_LOGICS
+ml_logic:
+            ld a, (ix + LG_NUM)
+            ld e, 0
+            call ml_add
+            ld de, LG_SIZE
+            add ix, de
+            djnz ml_logic
+ml_bits:
+            ld hl, G_VIEW_IN        ; (then G_PIC_IN, G_SND_IN)
+            ld e, 2
+            call ml_table
+            ld e, 1
+            call ml_table
+            ld e, 3
+            call ml_table
+            ld hl, (ml_sum)
+            ret
+; HL = 32 bytes of bits (a resource each), E = their type: HL past them
+ml_table:
+            ld c, 0
+ml_byte:
+            ld a, (hl)
+            inc hl
+            ld d, 8
+ml_bit:
+            rrca
+            jp nc, ml_skip
+            push af
+            push hl
+            push de
+            ld a, c
+            call ml_add
+            pop de
+            pop hl
+            pop af
+ml_skip:
+            inc c
+            dec d
+            jp nz, ml_bit
+            ld a, c
+            or a
+            jp nz, ml_byte
+            ret
+; A = a resource's number, E = its type (0-3): its length added to ml_sum.
+; Keeps BC, DE, IX.
+ml_add:
+            push bc
+            ld l, a                 ; INDEX's entry: A * 5 + E * 1280
+            ld h, 0
+            ld c, l
+            ld b, h
+            add hl, hl
+            add hl, hl
+            add hl, bc
+            ld a, e
+            add a, a
+            add a, a
+            add a, e
+            add a, h
+            ld h, a
+            ld bc, WINDOW + IX_TABLES + 3
+            add hl, bc
+            nextreg $57, IDX_PAGE
+            ld c, (hl)
+            inc hl
+            ld b, (hl)
+            ld hl, (ml_sum)
+            add hl, bc
+            ld (ml_sum), hl
+            pop bc
+            ret
+
+fmt_args:   ds 14
+ml_sum:     dw 0
+mem_max:    dw 0
+#endif
 c_pause:                            ; AGI 0257h
             ld a, 1
             ld (clock_paused), a
@@ -1818,6 +2061,13 @@ script_add:
             ld l, a
             inc a
             ld (script_count), a
+            push hl                 ; DS:1705: the most there have been (show.mem)
+            ld hl, script_max
+            cp (hl)
+            jp c, sa_not_max
+            ld (hl), a
+sa_not_max:
+            pop hl
             ld h, 0
             add hl, hl
             ld de, WINDOW + SV_SCRIPT
@@ -1879,6 +2129,7 @@ script_alloc: db 0                  ; (the PC's buffer is made once)
 script_count: dw 0                  ; DS:0143
 script_pushed: dw 0                 ; DS:05E1
 script_size: db 50                  ; DS:0141
+script_max: db 0                    ; DS:1705
 
 ; ------------------------------------------------------------------ saved games (ov_save.asm)
 

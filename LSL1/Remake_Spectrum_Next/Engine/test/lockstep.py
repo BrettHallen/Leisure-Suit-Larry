@@ -113,6 +113,7 @@ class Port:
         self.nx.saves = saves
         L, nx = self.L, self.nx
         nx.m.memory[L["start_machine"]] = 2 if machine == "tandy" else 0
+        nx.m.memory[L["remake_credit"]] = 0     # (the remake's extra credit box: not the PC's)
         self.in_tick = 0
         self.ay_ref, self.ay_bad = run_nex.AyRef(), None
         self.sound = []                         # (tick, C0h, byte): what went to the Tandy's chip

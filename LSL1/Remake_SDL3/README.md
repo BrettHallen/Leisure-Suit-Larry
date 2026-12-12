@@ -111,6 +111,9 @@ One addition that isn't in the original: in the age quiz, press **X** and it
 counts as the right answer. To play the quiz straight, put `quiz_cheat=0` in
 `settings.txt`. (The game's own Alt+X skip still works too.)
 
+The game's credits (Alt+V, and when debug mode goes on) end with one more
+box, the remake's own credit.
+
 ## Saved games
 
 Saving (F5) and restoring (F7) work as in the original, with the same screens

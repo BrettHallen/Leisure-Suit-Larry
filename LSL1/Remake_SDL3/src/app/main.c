@@ -615,6 +615,7 @@ static void run_game(void)
         return;
     }
     G.quiz_cheat = cfg.quiz_cheat;
+    G.extra_credit = 1;
     want_tandy = cfg.tandy;
     synth_set_tandy(cfg.tandy);
     while (!G.quit && !G.error[0]) {

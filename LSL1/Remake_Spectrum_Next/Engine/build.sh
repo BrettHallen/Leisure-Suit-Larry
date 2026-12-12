@@ -1,6 +1,7 @@
 #!/bin/sh
 # Leisure Suit Larry (1987) - Spectrum Next remake: builds build/LSL1.NEX
-# (the IBM font) and build/LSL1N.NEX (the Next's own letters).
+# (the IBM font) and build/LSL1N.NEX (the Next's own letters), and
+# build/LSL1VIEW.NEX, the viewer of the game's pictures and views.
 #
 #   ./build.sh
 #
@@ -15,7 +16,7 @@ if ! command -v zxbasm >/dev/null 2>&1; then
     exit 1
 fi
 mkdir -p build
-rm -f build/LSL1.NEX build/LSL1N.NEX
+rm -f build/LSL1.NEX build/LSL1N.NEX build/LSL1VIEW.NEX
 zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
 python3 tools/map_labels.py build/main.map build/labels.asm     # (for the overlays: src/ovl.asm)
 zxbasm --zxnext src/ov_menu.asm -o build/ov_menu.bin -M build/ov_menu.map
@@ -23,6 +24,9 @@ zxbasm --zxnext src/ov_save.asm -o build/ov_save.bin -M build/ov_save.map
 python3 tools/make_nex.py build/main.bin build/LSL1.NEX 6=build/ov_menu.bin 7=build/ov_save.bin
 # the same with the Next's own letters instead of the IBM font
 python3 tools/make_nex.py build/main.bin build/LSL1N.NEX 6=build/ov_menu.bin 7=build/ov_save.bin rom_font:=1
+# the viewer: main.asm with the viewer in (src/viewer.asm)
+zxbasm --zxnext src/viewer.asm -o build/viewer.bin -M build/viewer.map
+python3 tools/make_nex.py build/viewer.bin build/LSL1VIEW.NEX
 if [ -d build/sd/LSL1 ]; then                     # (lslconv's default output: the SD card's folder)
-    cp build/LSL1.NEX build/LSL1N.NEX build/sd/LSL1/
+    cp build/LSL1.NEX build/LSL1N.NEX build/LSL1VIEW.NEX build/sd/LSL1/
 fi

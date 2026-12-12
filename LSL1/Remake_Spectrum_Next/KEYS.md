@@ -89,15 +89,23 @@ symbol as before, so the volume keys and - for phone numbers still work.
 |---|---|---|
 | Symbol Shift + Z | Alt-Z | quit |
 | Symbol Shift + X | Alt-X | skip the age quiz |
-| Symbol Shift + V | Alt-V | which version this is |
-| Symbol Shift + D | Alt-D | Sierra's debug mode on or off |
-| Symbol Shift + E | Alt-E | (debug mode) where the objects are |
-| Symbol Shift + I | Alt-I | (debug mode) an object's details |
-| Symbol Shift + M | Alt-M | (debug mode) the memory left |
-| Symbol Shift + P | Alt-P | (debug mode) the priority screen |
+| Symbol Shift + V | Alt-V | which version this is (the credits) |
+| Symbol Shift + D | Alt-D | Sierra's debug mode on or off (on shows the credits too) |
+| Symbol Shift + E | Alt-E | (debug mode) Larry's details: where he is, his size, priority, step size |
+| Symbol Shift + I | Alt-I | (debug mode) the same for any object (it asks for the number) |
+| Symbol Shift + M | Alt-M | (debug mode) the memory box (see below) |
+| Symbol Shift + P | Alt-P | (debug mode) the priority screen, until Enter or Edit |
 
 On the Spectrum Symbol Shift + M is the full stop and Symbol Shift + P the
 double quote. No command in the game needs either.
+
+The credits are the game's two boxes, then one the remake adds:
+"Spectrum Next remake Dec 2026 / Claude Opus 5.5".
+
+Alt-M shows the PC's box, but the Next has no heap to report. "heapsize"
+is the PC's own figure (57744, on a 640K PC). "now" and "max" are the
+bytes of game data loaded now and the most seen when you asked, "rm.0,
+etc." is logic 0's size, and "max script" is the real thing, as on the PC.
 
 **Graph (Caps Shift + 9), then a letter, is Ctrl** and that letter, the same
 way Inv Video, then a digit, is a function key.
@@ -121,7 +129,8 @@ way Inv Video, then a digit, is a function key.
 
 ## The viewer
 
-Hold **V** while the game starts to look at its pictures and views instead.
+`LSL1VIEW.NEX`, a separate program in the same folder, shows the game's
+pictures and views.
 
 | Key | Pictures | Views |
 |---|---|---|

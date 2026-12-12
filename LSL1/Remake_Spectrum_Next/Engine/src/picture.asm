@@ -896,8 +896,13 @@ bs_next:
 
 ; the picture on the screen (show.pic)
 show_picture:
-            call buf_in
             xor a
+            jp sp_show
+; the priority screen instead (show.pri.screen)
+show_pri_picture:
+            ld a, 1
+sp_show:
+            call buf_in
             call buf_show
             jp buf_out
 

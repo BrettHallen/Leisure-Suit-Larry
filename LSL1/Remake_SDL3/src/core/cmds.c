@@ -668,7 +668,14 @@ const uint8_t *cmd_run(int op, const uint8_t *p)
     case 0x8A: input_cancel(); return p;
     case 0x8B: return p;                                              /* init.joy: no joystick */
     case 0x8C: toggle_monitor(); return p;                            /* AGI 7885h */
-    case 0x8D: text_print((const char *)G.ds + 0x0AA3, -1, -1, -1); return p;
+    case 0x8D:                                                        /* version AGI 7275h */
+        text_print((const char *)G.ds + 0x0AA3, -1, -1, -1);
+        /* Remake addition: one more credit after the interpreter's (LSL1
+         * shows these with Alt+V and when debug mode goes on). The host
+         * turns it on; lslrun leaves it off so lockstep is unaffected. */
+        if (G.extra_credit && !G.error[0] && !G.quit)
+            text_print("Desktop SDL3 remake\n     Dec 2026\n\n  Claude Opus 5.5", -1, -1, -1);
+        return p;
     case 0x8E: script_set_size(p[0]); return p + 1;                   /* AGI 70A3h */
     case 0x8F: game_id_set(msg(p[0])); return p + 1;                  /* set.game.id AGI 0E7Eh */
     case 0x90: return p + 1;                                          /* log: writes LOGFILE; not kept */

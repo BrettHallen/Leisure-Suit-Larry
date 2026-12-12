@@ -5,8 +5,8 @@ Dec 2026 using Claude Opus 5.5
 "Guided" by Brett Hallen
 Original game by Al Lowe (Sierra On-Line)
 
-run_nex.py: the checks without a Next. Loads LSL1.NEX as NextZXOS does and
-runs it on a Z80 emulator (pip install z80), with a model of the Next around
+run_nex.py: the checks without a Next. Loads LSL1VIEW.NEX (the viewer) and
+LSL1.NEX (the game) as NextZXOS does and runs them on a Z80 emulator (pip install z80), with a model of the Next around
 it (the MMU, the NEXTREG instruction, Layer 2 and its palette, the keyboard
 and esxDOS's file calls on build/sd/LSL1). It is the Lemmings remake's model
 (Remake_Spectrum_Next/Viewer/test/run_nex.py there), cut down to what this
@@ -531,12 +531,9 @@ class AyRef:
 
 
 def started(build, L):
-    """the program, started with V held, run to the viewer's main loop (waiting for a key)"""
+    """the viewer (LSL1VIEW.NEX), run to its main loop (waiting for a key)"""
     sd = build / "sd" / "LSL1"
-    nx = Next(build / "LSL1.NEX", L, sd)
-    nx.keys = {"V"}                     # V held at start: the viewer, not the game
-    nx.run(until=lambda: nx.frames >= 2)
-    nx.keys = set()
+    nx = Next(build / "LSL1VIEW.NEX", L, sd)
     f = nx.frames
     nx.run(until=lambda: nx.frames >= f + 2)
     return nx
@@ -789,9 +786,22 @@ def step6(nx):
     print("7. chip_out: %d bytes for the Tandy's chip, the AYs right after each" % len(stream))
 
 
+def game_starts(build):
+    """LSL1.NEX (no viewer in it) goes straight into the game: the title"""
+    L = load_map(build / "main.map")
+    assert "viewer" not in L, "LSL1.NEX has the viewer in it"
+    nx = Next(build / "LSL1.NEX", L, build / "sd" / "LSL1")
+    nx.run(seconds=4)
+    m = nx.m.memory
+    assert m[L["agi_error"]] == 0 and m[0x6900] == 1, "the game didn't reach the title (error %d, room %d)" % (
+        m[L["agi_error"]], m[0x6900])
+    nx.shot(build / "shots" / "game_title.png")
+    print("8. LSL1.NEX starts the game: the title (room 1), build/shots/game_title.png")
+
+
 def main():
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "build"
-    L = load_map(build / "main.map")
+    L = load_map(build / "viewer.map")
     nx = started(build, L)
     step0(nx, build)
     step1(nx, build)
@@ -799,6 +809,7 @@ def main():
     step2(nx, build)
     step2_keys(nx, build)
     step6(nx)
+    game_starts(build)
     print("all checks passed")
 
 

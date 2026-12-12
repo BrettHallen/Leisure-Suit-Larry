@@ -8,12 +8,11 @@
   script, `lslconv`, turns your files into two files for the SD card.
 * The Next runs a Z80 version of Sierra's AGI interpreter, which runs the
   game's own scripts. See [PLAN.md](PLAN.md) for how it all fits together.
-* Work in progress. Steps 1 and 2 are done: a viewer that draws the
-  game's 43 pictures and 151 views exactly as the PC does. Step 3, the
-  interpreter core, is under way: the title, the age quiz and the first
-  street run, and keep step with the real PC interpreter cycle by cycle.
-  You can type commands, use the menus, and save and restore games too,
-  with the Tandy 1000's music and sound effects on the Next's AY chips.
+* Work in progress, but playable: the interpreter runs the whole game's
+  scripts, and keeps step with the real PC interpreter cycle by cycle in
+  every check so far (the title, the age quiz, walking the streets, typing,
+  the menus, saving and restoring). The sound is the Tandy 1000's, on the
+  Next's AY chips. Next: checking the whole game through.
 * All the keys: [KEYS.md](KEYS.md) (and `KEYS.pdf` to print).
 
 ## Your own game files
@@ -34,8 +33,8 @@ Next's own letters are used.
    ```
 
    This writes an `LSL1` folder.
-2. Put `LSL1.NEX` (and `LSL1N.NEX`, if you like) in that `LSL1` folder,
-   at the top of the SD card.
+2. Put `LSL1.NEX` (and `LSL1N.NEX` and `LSL1VIEW.NEX`, if you like) in
+   that `LSL1` folder, at the top of the SD card.
 3. Run `/LSL1/LSL1.NEX` from the Next's browser.
 
 There are two versions, the same game with different letters:
@@ -67,12 +66,17 @@ what he's carrying, and save and restore games. The sound is the Tandy
 | Caps Shift + a letter | a capital |
 | Symbol Shift + a key | the Spectrum's symbols |
 | Inv Video (Caps Shift + 4), then 1-9 or 0 | the function keys F1-F9, F10 |
-| Symbol Shift + Z, X, V, D, E, I, M, P | the PC's Alt keys (Alt-Z quits, Alt-X skips the quiz) |
+| Symbol Shift + Z, X, V, D, E, I, M, P | the PC's Alt keys (Alt-Z quits, Alt-X skips the quiz, Alt-D Sierra's debug mode) |
 | Graph (Caps Shift + 9), then a letter | Ctrl and that letter (Ctrl-B the boss key, Ctrl-S sound) |
 | X in the age quiz | the right answer (a cheat the remake adds, as the desktop one does) |
 
-Hold **V** while it starts for the viewer of the game's pictures and views
-instead. V switches between them.
+The credits (Alt-V) end with one more box the remake adds: "Spectrum
+Next remake Dec 2026 / Claude Opus 5.5".
+
+### The picture viewer
+
+`LSL1VIEW.NEX` is a separate program for looking at the game's pictures and
+views (put it in the same `LSL1` folder). V switches between them.
 
 | Key | Pictures | Views |
 |---|---|---|
@@ -103,7 +107,7 @@ walks in front of or behind) and for walls and other lines he can't cross.
 ```
 pip3 install zxbasic           # Boriel's zxbasm assembler
 cd Engine
-./build.sh                     # makes build/LSL1.NEX and build/LSL1N.NEX
+./build.sh                     # makes build/LSL1.NEX, build/LSL1N.NEX and build/LSL1VIEW.NEX
 ```
 
 To check it without a Next (`pip3 install z80 pillow`): run `lslconv.py`
