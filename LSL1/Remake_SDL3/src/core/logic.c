@@ -7,6 +7,7 @@
 #include <string.h>
 #include "agi.h"
 #include "save.h"
+#include "trace.h"
 #include "cmds.h"
 #include "objs.h"
 
@@ -263,6 +264,10 @@ static const uint8_t *run(const uint8_t *p)
             continue;
         }
         if (op != 0xFF) {                           /* an action (AGI 02C4h) */
+            if (trace_state == 1 && op <= 0xAD)
+                trace_action(op, p);                /* AGI 02DAh */
+            if (G.quit || G.error[0])
+                return NULL;
             p = cmd_run(op, p);
             if (!p || G.error[0])
                 return NULL;
@@ -279,7 +284,11 @@ static const uint8_t *run(const uint8_t *p)
             }
             if (c == 0xFF) { p += 2; break; }       /* all true: run the block */
             if (c == 0xFD) { not ^= 1; continue; }
-            int r = test(c, &p) ^ not;
+            const uint8_t *tp = p - 1;              /* DS:0941 */
+            int r = test(c, &p);
+            if (trace_state == 1 && !G.error[0])
+                trace_test(r, tp);                  /* AGI 07FBh: before any ! */
+            r ^= not;
             not = 0;
             if (G.error[0]) return NULL;
             if (r) {
@@ -326,6 +335,7 @@ int logic_call(int n)                                       /* AGI 12AEh */
         temporary = 1;
     }
     G.cur = &G.logic[n];
+    trace_logic_called(n);                                  /* AGI 12E6h */
     const uint8_t *r = run(G.cur->scan);
     if (temporary) {
         objs_erase_all();

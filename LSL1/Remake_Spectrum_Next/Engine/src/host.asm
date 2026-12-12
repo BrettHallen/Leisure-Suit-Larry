@@ -286,7 +286,7 @@ ks_capped:  ; words: scan code << 8 | ASCII
             dw 0, 'Z', 'X', 'C', 'V'
             dw 'A', 'S', 'D', 'F', 'G'
             dw 'Q', 'W', 'E', 'R', 'T'
-            dw $011B, 0, $0F09, $FF00, $4B00    ; Edit: Esc; True Video: Tab; Inv Video; 5: left
+            dw $011B, $4600, $0F09, $FF00, $4B00    ; Edit: Esc; Caps Lock: Scroll Lock; True Video: Tab; Inv Video; 5: left
             dw $0E08, $FE00, $4D00, $4800, $5000    ; Delete; Graph: Ctrl; 8 right, 7 up, 6 down
             dw 'P', 'O', 'I', 'U', 'Y'
             dw $1C0D, 'L', 'K', 'J', 'H'

@@ -15,6 +15,7 @@
 #include <string.h>
 #include "agi.h"
 #include "text.h"
+#include "trace.h"
 #include "font.h"
 #include "render.h"
 #include "objs.h"
@@ -41,6 +42,15 @@ static unsigned short times[64];
 static int ntimes, time_at;
 static long ticks_this_cycle, busy_calls;
 
+/* Scroll Lock: agisim records it as key -1, which the BIOS keeps as a
+ * toggle in the shift state, not in the buffer. */
+static int scroll_lock;
+static void bios_put(int k)
+{
+    if (k == -1) scroll_lock ^= 0x10;
+    else bios[nb++] = k;
+}
+static int h_shift_state(void *ud) { (void)ud; return scroll_lock; }
 static int h_key_ready(void *ud) { (void)ud; return nb > 0; }
 static int h_key_read(void *ud)
 {
@@ -66,7 +76,7 @@ static void h_wait(void *ud, int busy)
             return;
         }
         if (np && abs_ticks >= pend_at[0]) {   /* the key comes instead of a tick, as in agisim */
-            bios[nb++] = pend[0];
+            bios_put(pend[0]);
             memmove(pend, pend + 1, (size_t)--np * sizeof pend[0]);
             memmove(pend_at, pend_at + 1, (size_t)np * sizeof pend_at[0]);
             return;
@@ -226,7 +236,7 @@ int main(int argc, char **argv)
     FILE *out = fopen(argv[3], "w");
     if (!out) { fprintf(stderr, "lslrun: can't write %s\n", argv[3]); return 1; }
 
-    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, h_wait, h_sound, h_message, NULL };
+    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, h_wait, h_sound, h_message, h_shift_state, NULL };
     if (getenv("LSLRUN_SOUND")) sound_log = fopen(getenv("LSLRUN_SOUND"), "w");
     if (getenv("LSLRUN_MACHINE")) agi_start_machine = atoi(getenv("LSLRUN_MACHINE"));
     save_set_folder(getenv("LSLRUN_SAVES") ? getenv("LSLRUN_SAVES") : "lslrun_saves");
@@ -245,7 +255,7 @@ int main(int argc, char **argv)
         G.var[V_HOURS] = (uint8_t)now->v[2]; G.var[V_DAYS] = (uint8_t)now->v[3];
         for (int k = 0; k < next->nkeys; k++) {
             if (next->busy[k]) { pend_at[np] = next->at[k]; pend[np++] = next->key[k]; }
-            else bios[nb++] = next->key[k];
+            else bios_put(next->key[k]);
         }
         for (int k = 0; k < next->ntimes; k++) times[ntimes++] = (unsigned short)next->time[k];
         ticks_this_cycle = 0;
@@ -273,8 +283,16 @@ int main(int argc, char **argv)
         FILE *hf = fopen("port_hercbuf.bin", "wb");
         if (hf) { fwrite(G.herc, 1, sizeof G.herc, hf); fclose(hf); }
     }
-    if (getenv("LSLRUN_TEXT"))
-        for (int r = 0; r < 25; r++) fprintf(stderr, "%s\n", text_cells[r]);
+    if (getenv("LSLRUN_TEXT"))          /* the text grid, the trace window over it */
+        for (int r = 0; r < 25; r++) {
+            char row[41];
+            memcpy(row, text_cells[r], sizeof row);
+            if (trace_box.open && r >= trace_box.top && r <= trace_box.bottom)
+                for (int c = 0; c < 40; c++)
+                    if ((c >= trace_box.left && c <= trace_box.right) || trace_box.used[r][c])
+                        row[c] = trace_box.cells[r][c];
+            fprintf(stderr, "%s\n", row);
+        }
     if (G.error[0]) {
         fprintf(stderr, "lslrun: stopped: %s\n", G.error);
         return 3;

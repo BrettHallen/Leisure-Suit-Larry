@@ -29,6 +29,7 @@ Enter, F1-F10 and Alt+letter do what the game says. The remake adds:
   F11         square pixels on or off
   Alt+G       next display: EGA, CGA RGB, CGA composite, Hercules
   Alt+S       computer: IBM PC (PC speaker) or Tandy 1000 (3-voice sound)
+  Alt+T       same as Scroll Lock (the debug trace window), for a Mac
 
 (On a Mac, Alt is the Option key.)
 

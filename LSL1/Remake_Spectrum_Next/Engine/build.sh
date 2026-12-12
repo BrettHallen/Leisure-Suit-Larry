@@ -21,9 +21,10 @@ zxbasm --zxnext src/main.asm -o build/main.bin -M build/main.map
 python3 tools/map_labels.py build/main.map build/labels.asm     # (for the overlays: src/ovl.asm)
 zxbasm --zxnext src/ov_menu.asm -o build/ov_menu.bin -M build/ov_menu.map
 zxbasm --zxnext src/ov_save.asm -o build/ov_save.bin -M build/ov_save.map
-python3 tools/make_nex.py build/main.bin build/LSL1.NEX 6=build/ov_menu.bin 7=build/ov_save.bin
+zxbasm --zxnext src/ov_debug.asm -o build/ov_debug.bin -M build/ov_debug.map
+python3 tools/make_nex.py build/main.bin build/LSL1.NEX 6=build/ov_menu.bin 7=build/ov_save.bin 9=build/ov_debug.bin
 # the same with the Next's own letters instead of the IBM font
-python3 tools/make_nex.py build/main.bin build/LSL1N.NEX 6=build/ov_menu.bin 7=build/ov_save.bin rom_font:=1
+python3 tools/make_nex.py build/main.bin build/LSL1N.NEX 6=build/ov_menu.bin 7=build/ov_save.bin 9=build/ov_debug.bin rom_font:=1
 # the viewer: main.asm with the viewer in (src/viewer.asm)
 zxbasm --zxnext src/viewer.asm -o build/viewer.bin -M build/viewer.map
 python3 tools/make_nex.py build/viewer.bin build/LSL1VIEW.NEX

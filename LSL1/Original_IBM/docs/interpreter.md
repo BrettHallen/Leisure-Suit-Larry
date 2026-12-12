@@ -176,6 +176,9 @@ file instead of copying them.
   remakes do). int 21h 4Eh and 57h are handled.
 * The menu and inventory event wait (453Eh) counts as a key wait, like
   4620h, 45DCh and 1D71h.
+* Key scripts can press Scroll Lock with `{scroll}`: int 16h ah=2 then
+  returns it in bit 10h, and it goes in state.jsonl as key -1. The trace
+  window's key wait (8E2Bh) counts as a key wait (see debug-mode.md).
 * have.key's event read (09C5h) counts as a key wait too, but only from the
   second read in a cycle on (see have.key below). The desktop remake does
   the same in its have.key.

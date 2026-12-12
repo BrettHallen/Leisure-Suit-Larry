@@ -89,7 +89,7 @@ small. The remake can copy it directly.
 | 45 | penthouse bedroom |
 | 50 | per-room reset, run on every room change |
 | 51 | one-time set-up of globals (money, clock, max score) |
-| 52, 53 | debug mode: teleport, show variables, command names for tracing |
+| 52, 53 | debug mode: teleport, show variables, command names for tracing (see [debug-mode.md](debug-mode.md)) |
 | 54 | interpreter error reporter |
 | 55 | help screen |
 | 57 | street helper shared by all outdoor rooms: traffic deaths and hailing a taxi |
@@ -117,7 +117,7 @@ check, not real copy protection. A restarted game skips the quiz (f30).
 | Player state | v30 | 0 is normal; other values mark special poses and scenes. 1 means dead: only restore or restart work. |
 | Room switch | v76, v78 | v76 = room to enter; v78 = edge he left by. |
 | Score | v3, max v7 | 222 in total. |
-| Debug mode | f32 | turns on logics 52 and 53 and the trace window. |
+| Debug mode | f32 | turns on logics 52 and 53 and allows the trace window (f10). See [debug-mode.md](debug-mode.md). |
 
 Flags set by room scripts for logic 0 to answer:
 

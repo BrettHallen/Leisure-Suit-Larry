@@ -9,7 +9,7 @@ is **Graph**, then the letter.
 The Next plays the game as a Tandy 1000 did: the music in three voices and
 noise, the number keys walk Larry, and the + and - keys set the volume.
 
-On the Next's own keyboard Edit is Caps Shift + 1, True Video is Caps Shift + 3,
+On the Next's own keyboard Edit is Caps Shift + 1, Caps Lock is Caps Shift + 2, True Video is Caps Shift + 3,
 Inv Video is Caps Shift + 4, Graph is Caps Shift + 9 and Delete is Caps Shift + 0. The cursor keys are
 Caps Shift + 5, 6, 7 and 8, and Break is Caps Shift + Space.
 
@@ -118,6 +118,24 @@ way Inv Video, then a digit, is a function key.
 | Graph, J | Ctrl-J | the joystick (does nothing on the Next) |
 | Graph, R | Ctrl-R | the graphics mode (only for CGA screens: does nothing on the Next) |
 | Graph, S | Ctrl-S | sound on or off |
+
+## The trace window (debug mode)
+
+| Next | PC | What it does |
+|---|---|---|
+| Caps Lock (Caps Shift + 2) | Scroll Lock | (debug mode) open or close Sierra's trace window |
+| Enter or any key | any key | (trace window) run the next command |
+| Symbol Shift + K | + | (trace window) run on to the next logic call |
+
+The PC's Scroll Lock is the Next's Caps Lock key. It only opens the window
+while debug mode (Symbol Shift + D) is on. The box over the picture then
+shows each command the game's logic runs, one at a time: the logic's
+number, the command and its numbers, a second line with the variables'
+values for commands that take variables, and :T or :F for a test's answer.
+A line of = marks the start of each game cycle. Sierra's own list of test
+names is one out (greatern shows as greaterv, and so on); the PC shows them
+that way too. The window doesn't stop sprites drawing over it, just as on
+the PC.
 
 ## The two versions
 

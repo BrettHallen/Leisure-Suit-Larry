@@ -55,6 +55,7 @@ Remake_SDL3/
     cmds.c           the action commands, pictures and new.room
     objs.c           animated objects: drawing, motion, priority, control
     text.c           text, message boxes, the input line and the parser
+    trace.c          the debug trace window (Scroll Lock)
     sound.c          the sound player (PC speaker and Tandy paths)
     synth.c          makes the samples: Tandy sound chip, PC speaker
     render.c         the game screen: picture, text, message box (EGA so far)

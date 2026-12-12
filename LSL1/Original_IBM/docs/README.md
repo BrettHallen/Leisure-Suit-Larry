@@ -19,6 +19,9 @@
   menus and text on EGA, CGA and Hercules.
 * [sound.md](sound.md): the SOUND format and how the player drives the PC
   speaker and the Tandy sound chip.
+* [debug-mode.md](debug-mode.md): Sierra's debug mode (Alt-D): every key and
+  typed command, the status-line marks, the interpreter's trace window and
+  what it costs in memory.
 * Run the tools from `../tools/` with Python 3.8 or newer. They read your
   own copy of the game from `../Game_Files/Game` by default and write results
   to `../extracted/`, which git ignores. Never commit anything from there.

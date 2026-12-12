@@ -52,6 +52,7 @@ void text_clear_lines(int top, int bottom, int attr);       /* AGI 764Dh */
 void text_clear_rect(int r1, int c1, int r2, int c2, int attr);
 void text_mode(int on);                                     /* text.screen / graphics */
 void text_set_attr(int fg, int bg);
+unsigned text_attr_of(int fg, int bg);                     /* AGI 773Ch for fg on bg */
 void text_display_changed(int old_type);                    /* remake: Alt+G */
 void text_configure(int pic_row, int input_row, int status_row);
 void text_status_line(int on);

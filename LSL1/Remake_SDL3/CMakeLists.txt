@@ -32,6 +32,7 @@ add_library(lslcore STATIC
   src/core/cmds.c
   src/core/objs.c
   src/core/text.c
+  src/core/trace.c
   src/core/sound.c
   src/core/font.c
   src/core/render.c

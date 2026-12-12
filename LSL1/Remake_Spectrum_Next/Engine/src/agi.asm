@@ -630,6 +630,17 @@ keys_to_events:
             call host_key_ready
             ret z
             call host_key_read      ; HL: scan code << 8 | ASCII
+#ifndef VIEWER
+            ld de, $4600            ; Scroll Lock (AGI 59C1h: the trace window)
+            or a
+            sbc hl, de
+            add hl, de
+            jp nz, ke_not_scroll
+            ld hl, OVD_TOGGLE
+            call ov_debug
+            jp keys_to_events
+ke_not_scroll:
+#endif
             ld a, l
             or a
             jp z, ke_scan

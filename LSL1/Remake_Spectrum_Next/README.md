@@ -68,6 +68,7 @@ what he's carrying, and save and restore games. The sound is the Tandy
 | Inv Video (Caps Shift + 4), then 1-9 or 0 | the function keys F1-F9, F10 |
 | Symbol Shift + Z, X, V, D, E, I, M, P | the PC's Alt keys (Alt-Z quits, Alt-X skips the quiz, Alt-D Sierra's debug mode) |
 | Graph (Caps Shift + 9), then a letter | Ctrl and that letter (Ctrl-B the boss key, Ctrl-S sound) |
+| Caps Shift + 2 (Caps Lock) | Scroll Lock: Sierra's trace window, in debug mode (each command the logic runs, one at a time; Symbol Shift + K, the +, runs on to the next logic call) |
 | X in the age quiz | the right answer (a cheat the remake adds, as the desktop one does) |
 
 The credits (Alt-V) end with one more box the remake adds: "Spectrum

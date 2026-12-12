@@ -11,6 +11,7 @@
 #include "agi.h"
 #include "text.h"
 #include "herc.h"
+#include "trace.h"
 
 char text_cells[25][41];
 uint16_t text_attr[25][40];
@@ -107,6 +108,8 @@ void text_display_changed(int old_type)
             }
         }
 }
+
+unsigned text_attr_of(int fg, int bg) { return make_attr(fg & 15, bg & 15); }
 
 void text_set_attr(int fg, int bg)                          /* AGI 770Eh */
 {
@@ -249,8 +252,12 @@ void msg_format(char *out, size_t outlen, const char *raw)
 
 void keys_flush(void)                                       /* AGI 4482h */
 {
-    while (G.host.key_ready && G.host.key_ready(G.host.ud))
+    for (;;) {
+        trace_poll_shift();                                 /* AGI 59C1h */
+        if (!G.host.key_ready || !G.host.key_ready(G.host.ud))
+            break;
         G.host.key_read(G.host.ud);
+    }
     G.ev_head = G.ev_tail = 0;
 }
 

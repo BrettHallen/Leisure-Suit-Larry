@@ -57,7 +57,8 @@ CODE_PUT_CHAR = 0x29F6     # prints one character at the BIOS cursor (char = fir
 # comes (AGI 4618h Enter/Esc after a message, 45D7h any key for the line
 # editor, 1D5Eh a message box with a time limit, 4529h any event, used by
 # the menu).
-CODE_WAIT_POLLS = (0x4620, 0x45DC, 0x1D71, 0x453E)
+# 8E2Bh is the trace window's key wait (debug mode, Scroll Lock).
+CODE_WAIT_POLLS = (0x4620, 0x45DC, 0x1D71, 0x453E, 0x8E2B)
 # have.key (09BEh) reads one event at 09C5h. Logic 55 (the F1 help screens)
 # loops on it inside one cycle, so from the second read in a cycle on, a
 # read with no event waiting lets time pass like the loops above.
@@ -81,6 +82,7 @@ SHIFTED = dict(zip('!@#$%^&*()_+QWERTYUIOP{}ASDFGHJKL:"~ZXCVBNM<>?', '1234567890
 NAMED = {'enter': (0x1C, 13), 'esc': (0x01, 27), 'space': (0x39, 32), 'bs': (0x0E, 8), 'tab': (0x0F, 9),
          'up': (0x48, 0), 'down': (0x50, 0), 'left': (0x4B, 0), 'right': (0x4D, 0),
          'home': (0x47, 0), 'end': (0x4F, 0), 'pgup': (0x49, 0), 'pgdn': (0x51, 0), 'center': (0x4C, 0)}
+NAMED['scroll'] = (0x46, 0)       # Scroll Lock: a toggle in the shift state, not a key
 for i in range(10):
     NAMED['f%d' % (i + 1)] = (0x3B + i, 0)
 for ch in 'abcdefghijklmnopqrstuvwxyz':
@@ -110,6 +112,7 @@ class AgiSim:
         self.files = {}
         self.next_handle = 5
         self.keys = []             # BIOS keyboard buffer: (scan << 8 | ascii) words
+        self.shift = 0             # BIOS shift state: only Scroll Lock (10h) is used
         self.pending_scans = []    # (scan code, ascii) still to go through port 60h / int 9
         self.stop_at_cycle = 1 << 62
         self.idle_limit = 600      # ticks outside the cycle loop before run() gives up
@@ -370,7 +373,8 @@ class AgiSim:
 
     def play(self, script, log=None):
         """Run a key script. Plain characters are typed; {name} presses a named
-        key (enter, esc, f1-f10, up, down, left, right, space, bs, tab...);
+        key (enter, esc, f1-f10, up, down, left, right, space, bs, tab,
+        scroll for Scroll Lock...);
         {wait N} runs N cycles, stopping early if the game waits for a key;
         {cycles N} runs exactly N cycles."""
         i = 0
@@ -429,7 +433,13 @@ class AgiSim:
 
     def int_09(self):
         # BIOS keyboard handler: put the key in the buffer the int 16h code reads.
-        if self._last_ascii is not None:
+        if self._last_ascii is not None and self._last_scan == 0x46:
+            # Scroll Lock: the BIOS flips bit 10h of the shift state (int
+            # 16h ah=2). Recorded as key -1 for the replay.
+            self.shift ^= 0x10
+            self.events.append(['key', -1, self._last_busy, self.ticks])
+            self._last_ascii = None
+        elif self._last_ascii is not None:
             k = (self._last_scan << 8) | self._last_ascii
             self.keys.append(k)
             self.events.append(['key', k, self._last_busy, self.ticks])
@@ -489,7 +499,7 @@ class AgiSim:
             else:
                 self._stack_flags(zf=True)
         elif ah in (0x02, 0x12):
-            self.set(UC_X86_REG_AX, self.reg(UC_X86_REG_AX) & 0xFF00)
+            self.set(UC_X86_REG_AX, (self.reg(UC_X86_REG_AX) & 0xFF00) | self.shift)
         else:
             self._unknown('int 16h ah=%02X' % ah)
 

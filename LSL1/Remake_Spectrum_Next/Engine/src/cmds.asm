@@ -51,7 +51,16 @@ cr_got:
 
 ; (the checks stop here to see each command)
 cmd_trace:
+#ifndef VIEWER
+            ld a, (trace_state)     ; AGI 02DAh: the trace window's line
+            dec a
+            ret nz
+            ld hl, OVD_ACTION
+            call ov_debug
+            jp tr_back              ; (the logic mapped again, IY its record)
+#else
             ret
+#endif
 
 cmd_unknown:
             ld (c_op), a
@@ -82,7 +91,7 @@ cmd_table:
             dw c_acceptinput, c_setkey, c_addtopic, c_addtopicv, c_status, c_savegame, c_restoregame, c_nothing1 ; 78
             dw c_restart, c_showobj, c_random, c_progcontrol, c_playercontrol, c_objstatusv, c_quit, c_showmem ; 80
             dw c_pause, c_echoline, c_cancelline, c_nothing, c_nothing, c_version, c_scriptsize, c_setgameid ; 88
-            dw c_nothing1, c_setscan, c_resetscan, c_repositionto, c_repositiontov, c_nothing, c_traceinfo, c_printat ; 90
+            dw c_nothing1, c_setscan, c_resetscan, c_repositionto, c_repositiontov, c_traceon, c_traceinfo, c_printat ; 90
             dw c_printatv, c_discardviewv, c_cleartextrect, c_nothing, c_setmenu, c_setmenuitem, c_submitmenu, c_enableitem ; 98
             dw c_disableitem, c_menuinput, c_showobjv, c_todo, c_todo, c_muln, c_mulv, c_divn ; A0
             dw c_divv, c_closewindow, c_todo, c_pushscript, c_popscript, c_todo ; A8
@@ -458,6 +467,23 @@ nr_room:    db 0
 trace_logic: db 0                   ; DS:1D08: trace.info's logic, loaded with each room
 trace_top:  db 0
 trace_height: db 0
+#ifndef VIEWER
+trace_state: db 0                   ; DS:1D06: the trace window 0 off, 1 on, 2 on
+                                    ; but quiet until the next logic call (+)
+trace_sep:  db 0                    ; DS:1D16: logic 0 called: a line of = first
+trace_op:   db 0                    ; the test being traced, and where its
+trace_pc:   dw 0                    ; arguments were (said's are read again)
+trace_page: db 0
+
+c_traceon:                          ; AGI 8BCAh
+            ld hl, OVD_ON
+; HL = a routine of ov_debug.asm: run it
+ov_debug:
+            ld a, OV_DEBUG
+            jp ov_enter
+#else
+c_traceon   EQU c_nothing
+#endif
 
 c_traceinfo:                        ; AGI 8C76h
             ld a, (c_args)

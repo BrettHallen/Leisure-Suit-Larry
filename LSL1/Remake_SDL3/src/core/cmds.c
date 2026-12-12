@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "agi.h"
+#include "trace.h"
 #include "cmds.h"
 #include "herc.h"
 #include "save.h"
@@ -689,7 +690,7 @@ const uint8_t *cmd_run(int op, const uint8_t *p)
         obj_fix_position(o);
         return p + 3;
     }
-    case 0x95: return p;                                              /* trace.on */
+    case 0x95: return trace_on(p);                                    /* trace.on, AGI 8BCAh */
     case 0x96:                                                        /* trace.info AGI 8C76h */
         G.trace_logic = p[0];
         G.trace_top = p[1];

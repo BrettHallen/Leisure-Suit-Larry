@@ -16,6 +16,7 @@
 #include "agi.h"
 #include "cmds.h"
 #include "text.h"
+#include "trace.h"
 
 #define DW 320
 #define DH 200
@@ -242,6 +243,15 @@ static void render_herc(screen *s)
                 if (text_attr[r][c] != text_under_attr[r][c] || text_cells[r][c] != text_under_cells[r][c])
                     hcell(s, r, c, text_attr[r][c], (unsigned char)text_cells[r][c]);
     }
+    if (trace_box.open && !G.text_mode) {                   /* the trace window (trace.c) */
+        const trace_box_t *b = &trace_box;
+        unsigned a = text_attr_of(0, 15);
+        hbox(s, pic_top, b->x, b->y, b->w, b->h, 15, 4);
+        for (int r = b->top; r <= b->bottom && r < 25; r++)
+            for (int c = 0; c < 40; c++)
+                if ((c >= b->left && c <= b->right) || b->used[r][c])
+                    hcell(s, r, c, a, (unsigned char)b->cells[r][c]);
+    }
 }
 
 void render_game(screen *s, const uint8_t font[256][8])
@@ -293,6 +303,18 @@ void render_game(screen *s, const uint8_t font[256][8])
             for (int c = 0; c < 40; c++)
                 if (text_attr[r][c] != text_under_attr[r][c] || text_cells[r][c] != text_under_cells[r][c])
                     cell(font, r, c, text_attr[r][c], (unsigned char)text_cells[r][c]);
+    }
+
+    /* The trace window (trace.c), over everything: white box, red frame,
+     * black text (attribute 0 on 15, AGI 8D5Ch). */
+    if (trace_box.open && !G.text_mode) {
+        const trace_box_t *b = &trace_box;
+        unsigned a = text_attr_of(0, 15);
+        box(t, pic_y, b->x, b->y, b->w, b->h, 15, 4);
+        for (int r = b->top; r <= b->bottom && r < 25; r++)
+            for (int c = 0; c < 40; c++)
+                if ((c >= b->left && c <= b->right) || b->used[r][c])
+                    cell(font, r, c, a, (unsigned char)b->cells[r][c]);
     }
 
     /* dots -> screen */

@@ -20,6 +20,13 @@ OVM_RUN         EQU $1F             ; the menu up, until Enter or Esc
 OVM_INVENTORY   EQU $22             ; status: the inventory screen
 OVM_GET_STRING  EQU $25             ; get.string (c_args: the string, message, row, column, length)
 
+OV_DEBUG        EQU 9               ; ov_debug.asm: Sierra's trace window (the PC's Scroll Lock)
+
+OVD_TOGGLE      EQU $10             ; the key: the window up, or away
+OVD_ON          EQU $13             ; trace.on
+OVD_ACTION      EQU $16             ; an action's line (c_op, c_args)
+OVD_TEST        EQU $19             ; a test's line (ov_arg: what it gave; trace_op, trace_pc, trace_page)
+
 OV_SAVE         EQU 7               ; ov_save.asm: saving and restoring games (its data: page SAVE_PAGE)
 
 OVS_INIT        EQU $10             ; at the start: DS as AGIDATA.OVL has it, the script empty

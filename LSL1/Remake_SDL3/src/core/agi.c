@@ -14,6 +14,7 @@
 #include "text.h"
 #include "objs.h"
 #include "save.h"
+#include "trace.h"
 
 agi_state G;
 
@@ -42,7 +43,10 @@ uint8_t agi_random(void)                                    /* AGI 70F9h */
  * directions (table DS:16A9). */
 static void keys_to_events(void)
 {
-    while (G.host.key_ready && G.host.key_ready(G.host.ud)) {
+    for (;;) {
+        trace_poll_shift();                                 /* AGI 59C1h: Scroll Lock first */
+        if (!G.host.key_ready || !G.host.key_ready(G.host.ud))
+            break;
         int k = G.host.key_read(G.host.ud);                 /* AGI 59C1h */
         if (k & 0xFF) k &= 0xFF;
         if (k == 0) break;
@@ -186,6 +190,7 @@ int agi_init(agi_game *game, const agi_host *host, int display_type, char *err, 
     }
     objs_init();
     text_init();
+    trace_init();
     save_init();
     views_forget();
     pictures_forget();

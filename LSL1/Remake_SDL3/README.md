@@ -106,6 +106,7 @@ the game says. These keys belong to the remake:
 | F11 | square pixels on or off (off = 4:3, like a PC monitor) |
 | Alt+G | next display: EGA, CGA RGB, CGA composite, Hercules |
 | Alt+S | computer: IBM PC (PC speaker) or Tandy 1000 (3-voice sound) |
+| Alt+T | the same as Scroll Lock, for keyboards that don't have one (a Mac's) |
 
 One addition that isn't in the original: in the age quiz, press **X** and it
 counts as the right answer. To play the quiz straight, put `quiz_cheat=0` in
@@ -113,6 +114,14 @@ counts as the right answer. To play the quiz straight, put `quiz_cheat=0` in
 
 The game's credits (Alt+V, and when debug mode goes on) end with one more
 box, the remake's own credit.
+
+Sierra's debug mode is still in the game (Alt+D; see
+`Original_IBM/docs/debug-mode.md`). With it on, **Scroll Lock** (or Alt+T)
+opens the interpreter's trace window, as on a PC: the game stops before
+each command of its scripts and shows it. Any key runs the next one, `+`
+skips the rest of that script, and Scroll Lock (or Alt+T) closes it. The
+test names are one off (`greatern` shows as "greaterv"): that slip is in
+the original's list too, and is kept.
 
 ## Saved games
 

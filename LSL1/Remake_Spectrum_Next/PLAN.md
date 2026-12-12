@@ -128,9 +128,10 @@ Everything is in 8K pages. An unexpanded Next has pages 0-95.
 | 34-90 | `RES.BIN`: the whole game, with `AGIDATA.OVL` (57 pages) |
 | 6 | an overlay: the menus, the inventory screen and get.string (`src/ov_menu.asm`) |
 | 7 | an overlay: saving and restoring games (`src/ov_save.asm`) |
+| 9 | an overlay: Sierra's trace window, the PC's Scroll Lock (`src/ov_debug.asm`) |
 | 8 | its data: the PC's DS:0000-05E2 image, the script (what was loaded and drawn this room), and the blocks of a save file on their way to and from the SD card |
 | 92-95 | the screen buffer kept while show.obj shows an item |
-| 1-3, 9, 91 | free: more overlays |
+| 1-3, 91 | free: more overlays |
 
 The Z80 sees 64K as eight 8K **slots**. While the game runs:
 
@@ -142,7 +143,7 @@ The Z80 sees 64K as eight 8K **slots**. While the game runs:
 
 The screen buffer is in plain sight all the time, which keeps drawing
 simple and quick. The program outgrew slots 4-6, so code that isn't needed every cycle
-(the menus, the inventory screen, saving and restoring) lives in **overlays**:
+(the menus, the inventory screen, saving and restoring, the trace window) lives in **overlays**:
 pages of their own switched into slot 0 while they run, in place of the
 screen buffer's first page (`src/ovl.asm`). They can call anything in the
 program; what reads the buffer puts its page back for a moment, and what
@@ -253,6 +254,7 @@ As in Lemmings: decide how to verify before writing much code.
 | 5 | **Done.** The parser, inventory, menus, save and restore (the PC's file format: checked byte for byte against the real interpreter, and restoring either side's saves keeps step with it): the game is playable |
 | 6 | **Done.** The Tandy sound on the AY: every byte for the chip checked against the real interpreter's, tick by tick. Since 2026-12-12 the debug commands too (obj.status.v, show.mem, show.pri.screen: Alt-E, I, M, P in Sierra's debug mode), and a remake credit box after version() (`remake_credit`, off in `test/lockstep.py`) |
 | 7 | **Done** (2026-12-12). Whole-game check: `test/playthrough.sh` plays the game from start to the ending in lockstep with the real interpreter, about 30,000 cycles, all matching, sound included. It found one bug (parse() has to reset f2 and f4 first: the liquor store's phone call parses twice in one cycle). Brett's hardware testing found another: after a room loaded, the timer ticks owed were handed over one at a time, so animations ran fast for a moment (now all at once, as the PC's timer counted them). Real-hardware polish goes on as Brett tests |
+| 7a | **Done** (2026-12-12, Brett asked). Sierra's trace window (the PC's Scroll Lock, here Caps Shift + 2): `src/ov_debug.asm`, overlay page 9, a port of AGI 8BCAh-8FCFh. Checked against the emulated PC (the same lines, + included) and DOSBox (the box and text pixel for pixel) |
 
 ## 8. Questions for Brett
 

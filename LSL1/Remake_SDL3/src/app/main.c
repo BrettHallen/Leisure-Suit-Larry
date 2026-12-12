@@ -335,6 +335,7 @@ static void key(SDL_Keycode k, SDL_Keymod mod)
 
 static uint16_t bios_keys[16];          /* the BIOS keyboard buffer: 15 keys */
 static int nbios;
+static int scroll_lock;           /* BIOS shift state bit 10h: Scroll Lock */
 static int skip_text;                   /* the key went in as a BIOS code already */
 static Uint64 next_tick;                /* when the next 60 Hz timer tick is due (ns) */
 
@@ -460,6 +461,17 @@ static void game_events(void)
                 if (!e.key.repeat) want_tandy = !want_tandy;
                 break;
             }
+            /* Scroll Lock opens and closes the game's trace window in debug
+             * mode (the BIOS keeps it as a toggle; the game reads it, see
+             * core/trace.c). Remake addition: Alt+T (Option+T) does the
+             * same, for keyboards without Scroll Lock, like a Mac's. The
+             * game doesn't use Alt+T. */
+            if (e.key.scancode == SDL_SCANCODE_SCROLLLOCK ||
+                (e.key.key == SDLK_T && (e.key.mod & SDL_KMOD_ALT) && !(e.key.mod & SDL_KMOD_CTRL))) {
+                skip_text = 1;
+                if (!e.key.repeat) scroll_lock ^= 0x10;
+                break;
+            }
             uint16_t w = bios_word(&e.key);
             if (w) {
                 bios_push(w);
@@ -483,6 +495,7 @@ static void game_events(void)
 }
 
 static int h_key_ready(void *ud) { (void)ud; return nbios > 0; }
+static int h_shift_state(void *ud) { (void)ud; return scroll_lock; }
 
 static int h_key_read(void *ud)
 {
@@ -577,7 +590,7 @@ static void game_wait(void *ud, int busy)
 static void run_game(void)
 {
     char err[256];
-    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, game_wait, h_sound, NULL, NULL };
+    agi_host host = { h_key_ready, h_key_read, h_bios_ticks, game_wait, h_sound, NULL, h_shift_state, NULL };
     audio_open();
 
     /* The PC's ROM font: the file in settings, else one near the game

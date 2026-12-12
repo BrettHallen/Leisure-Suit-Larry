@@ -153,7 +153,8 @@ class Port:
             m.a, m.f = 0, m.f | Z_FLAG
 
     def h_key_read(self):
-        self.nx.m.hl = self.bios.pop(0) if self.bios else 0
+        k = self.bios.pop(0) if self.bios else 0
+        self.nx.m.hl = 0x4600 if k == -1 else k     # (agisim's -1: Scroll Lock, the Next's Caps Lock key)
 
     def h_chip_out(self):
         self.ay_check()

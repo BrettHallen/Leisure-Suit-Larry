@@ -312,6 +312,20 @@ logic_call:
             ld a, 1
 lc_loaded:
             push af                 ; (1: unload it after)
+#ifndef VIEWER
+            ld hl, trace_state      ; AGI 12E6h: + waited for a logic call
+            ld a, (hl)
+            cp 2
+            jp nz, lc_traced
+            dec (hl)
+lc_traced:
+            ld a, (lc_num)          ; logic 0: the trace's line of = next
+            or a
+            jp nz, lc_not_0
+            inc a
+            ld (trace_sep), a
+lc_not_0:
+#endif
             ld a, (iy + LG_NUM)
             ld (lg_cur), a
             ld a, 1
@@ -426,7 +440,22 @@ lr_test:
             ld (t_not), a
             jp lr_cond
 lr_do_test:
+#ifndef VIEWER
+            ld (trace_op), a        ; (for the trace window)
+            ld (trace_pc), hl
+            ld b, a
+            ld a, (lg_page)
+            ld (trace_page), a
+            ld a, b
+#endif
             call test_run           ; A = 1 if true
+#ifndef VIEWER
+            ld b, a                 ; AGI 07FBh: the trace window's line
+            ld a, (trace_state)
+            dec a
+            ld a, b
+            call z, trace_test
+#endif
             ld b, a
             ld a, (t_not)
             xor b
@@ -553,6 +582,16 @@ tr_back:
             ld hl, (lg_pc)
             pop af
             ret
+#ifndef VIEWER
+; A = what the test gave: its line in the trace window (keeps A, HL)
+trace_test:
+            ld (ov_arg), a
+            push af
+            ld hl, OVD_TEST
+            call ov_debug
+            pop af
+            jp tr_back
+#endif
 t_bad:
             ld b, a
             ld a, E_TEST

@@ -112,6 +112,9 @@ typedef struct {
     void (*sound)(void *ud, int what, int value);
     /* A message box was shown (for tests and the log). May be NULL. */
     void (*message)(void *ud, const char *text);
+    /* BIOS shift state (int 16h ah=2); only bit 10h, Scroll Lock, is used
+     * (the trace window, trace.c). May be NULL. */
+    int (*shift_state)(void *ud);
     void *ud;
 } agi_host;
 
