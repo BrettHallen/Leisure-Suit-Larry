@@ -115,3 +115,26 @@ and 61h with its timer tick. The remake's `test/lockstep.py --sound`
 and compares the writes. They match exactly: the title tune, turning sound
 off and on with F2, and walking and Tandy volume keys in the street (up to
 6,100 writes).
+
+## Found while building the Spectrum Next remake
+
+The Next plays the Tandy version (machine type 2), so these were checked
+under emulation with `-t`:
+
+* **Every byte to the chip matches**, tick by tick, in the Next remake's
+  `test/lockstep.py --sound`: the title tune (4,078 bytes), the age check
+  and quiz (2,050), walking with the number keys and the volume keys
+  (7,734), and saving a game (4,655).
+* **The volume keys can't go past either end.** Logic 0 makes `-`
+  (controller 39) add 1 to v23 only while it is under 15, and `+` or `=`
+  (controller 38) take 1 off. AGI's decrement stops at 0, so `+` at the
+  loudest (v23 = 0, as the game starts) does nothing.
+* **The number keys walk only in the game's own loop.** On a Tandy the
+  digits become directions (46E8h) when the cycle reads its events
+  (357Ch), so a typed command can't hold a digit. `get.num` and
+  `get.string` read their keys themselves, so the age check, the phone
+  number and the casino bets still take digits: an age of 30 is accepted
+  with `-t` as with `-p`.
+* **No LSL1 sound uses the Tandy's "periodic" noise.** The noise voice of
+  sounds 10, 11 and 15 has audible white-noise notes (`rr` 0, 1 and 2); every
+  other noise note is at attenuation 15.

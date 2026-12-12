@@ -12,8 +12,9 @@
   game's 43 pictures and 151 views exactly as the PC does. Step 3, the
   interpreter core, is under way: the title, the age quiz and the first
   street run, and keep step with the real PC interpreter cycle by cycle.
-  You can type commands, use the menus, and save and restore games too.
-  The sound comes next.
+  You can type commands, use the menus, and save and restore games too,
+  with the Tandy 1000's music and sound effects on the Next's AY chips.
+* All the keys: [KEYS.md](KEYS.md) (and `KEYS.pdf` to print).
 
 ## Your own game files
 
@@ -33,18 +34,32 @@ Next's own letters are used.
    ```
 
    This writes an `LSL1` folder.
-2. Put `LSL1.NEX` in that `LSL1` folder, at the top of the SD card.
+2. Put `LSL1.NEX` (and `LSL1N.NEX`, if you like) in that `LSL1` folder,
+   at the top of the SD card.
 3. Run `/LSL1/LSL1.NEX` from the Next's browser.
+
+There are two versions, the same game with different letters:
+
+| File | Text |
+|---|---|
+| `LSL1.NEX` | the IBM PC's font, as the original looks |
+| `LSL1N.NEX` | the Next's own letters |
+
+Saved games work in both.
 
 It needs core 3.1.5 or later. An unexpanded Next (1MB) is enough.
 
-It starts the game. So far you can watch the title, answer the age quiz
+It starts the game. So far you can watch the title, answer the age quiz,
 walk Larry round, type commands ("look", "open door"), use the menus, see
-what he's carrying, and save and restore games. The sound isn't there yet.
+what he's carrying, and save and restore games. The sound is the Tandy
+1000's, on the Next's AY chips. [KEYS.md](KEYS.md) has every key (print
+`KEYS.pdf`); the main ones:
 
 | Key | What |
 |---|---|
 | the cursor keys (or Caps Shift + 5, 6, 7, 8) | walk, as the PC's arrow keys do; the same one again stops |
+| 1-9 | walk too, as the Tandy's number keys (5 stops) |
+| Symbol Shift + J / K | the sound quieter / louder (the Tandy's - and +) |
 | Enter | Enter |
 | Caps Shift + 1 (Edit) or Break | Esc (the menus) |
 | Caps Shift + 3 (True Video) | Tab (what Larry is carrying) |
@@ -52,6 +67,8 @@ what he's carrying, and save and restore games. The sound isn't there yet.
 | Caps Shift + a letter | a capital |
 | Symbol Shift + a key | the Spectrum's symbols |
 | Inv Video (Caps Shift + 4), then 1-9 or 0 | the function keys F1-F9, F10 |
+| Symbol Shift + Z, X, V, D, E, I, M, P | the PC's Alt keys (Alt-Z quits, Alt-X skips the quiz) |
+| Graph (Caps Shift + 9), then a letter | Ctrl and that letter (Ctrl-B the boss key, Ctrl-S sound) |
 | X in the age quiz | the right answer (a cheat the remake adds, as the desktop one does) |
 
 Hold **V** while it starts for the viewer of the game's pictures and views
@@ -86,7 +103,7 @@ walks in front of or behind) and for walls and other lines he can't cross.
 ```
 pip3 install zxbasic           # Boriel's zxbasm assembler
 cd Engine
-./build.sh                     # makes build/LSL1.NEX
+./build.sh                     # makes build/LSL1.NEX and build/LSL1N.NEX
 ```
 
 To check it without a Next (`pip3 install z80 pillow`): run `lslconv.py`
@@ -107,6 +124,10 @@ every cycle. For example, the title and the age quiz:
 python3 test/lockstep.py --cycles 1500 --keys "{wait 100}{enter}{wait 100}{enter}{wait 100}30{enter}{wait 150}a{wait 150}{enter}{wait 150}a{wait 150}{enter}"
 ```
 
+It plays as a Tandy, as the Next does (`--machine pc` for the PC
+speaker version). `--sound` also compares every byte both send to the
+Tandy's sound chip, tick by tick, and checks the Next's AYs follow them.
+
 `--shot N ...` saves screenshots of the Next at those cycles, and
 `--shot-keys` one each time a key comes while it waits for one.
 
@@ -126,5 +147,5 @@ python3 test/savecmp.py /tmp/sv/agisim/lllllsg.1 /tmp/sv/next/sierra/lllllsg.1
 |---|---|
 | `Converter/` | `lslconv.py` and [FORMAT.md](Converter/FORMAT.md), the layout of the files it writes |
 | `Engine/src/` | the Z80 program |
-| `Engine/tools/` | `make_nex.py`, which packs the program into a `.nex` |
+| `Engine/tools/` | `make_nex.py`, which packs the program into a `.nex`; `keysheet.py`, which makes `KEYS.pdf` from `KEYS.md` (`pip3 install reportlab`) |
 | `Engine/test/` | `run_nex.py`, the model of the Next and the checks; `lockstep.py`, the check against the real interpreter; `savecmp.py`, which compares saved games |

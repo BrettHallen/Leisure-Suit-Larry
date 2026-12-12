@@ -85,7 +85,43 @@ s_init:
             xor a
             ld (script_on), a
             ld (s_dir), a
-            ret
+            jp s_sound
+; the AYs ready (at the start: sound.asm plays on them): TurboSound on, mono; AY 1 tones A, B, C only,
+; AY 2 the noise on channel A; all quiet
+s_sound:
+            ld a, $08               ; NextReg 08h bit 1: TurboSound on (the rest as they are)
+            call get_reg
+            and $FE
+            or 2
+            nextreg $08, a
+            ld a, $09               ; NextReg 09h bits 5-7: the AYs mono, as the Tandy's one speaker
+            call get_reg
+            or $E0
+            nextreg $09, a
+            ld hl, ay_start
+si_next:
+            ld a, (hl)
+            inc hl
+            or a
+            ret z
+            cp $F8
+            jr c, si_reg
+            push hl
+            call ay_chip
+            pop hl
+            jr si_next
+si_reg:
+            ld e, a
+            ld a, (hl)
+            inc hl
+            push hl
+            call ay_reg
+            pop hl
+            jr si_next
+ay_start:   ; AY 2, then AY 1 (left selected): register, value (no register 0)
+            db $FE, 7, $37, 8, 0, 9, 0, 10, 0
+            db $FF, 7, $38, 8, 0, 9, 0, 10, 0, 0
+
 ; B * 256 bytes from DS:DE to the data page's HL (through s_tmp)
 s_ds_copy:
             push bc

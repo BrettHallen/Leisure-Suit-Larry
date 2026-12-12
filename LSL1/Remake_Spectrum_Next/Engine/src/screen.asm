@@ -30,24 +30,26 @@ sp_loop:
             jp nz, sp_again
             ret
 
-; RRRGGGBB, then the blue's lowest bit (9-bit colours)
+; RRRGGGBB, then the blue's lowest bit (9-bit colours). The EGA's levels
+; 0, 55h, AAh, FFh are 0, 3, 4, 7 here: Brett picked these on a real Next
+; (2026-12-11) over 0, 2, 5, 7, whose reds were too strong.
 ega_pal:
             db %00000000, 0         ;  0 black
-            db %00000010, 1         ;  1 blue         (0, 0, 5)
-            db %00010100, 0         ;  2 green        (0, 5, 0)
-            db %00010110, 1         ;  3 cyan         (0, 5, 5)
-            db %10100000, 0         ;  4 red          (5, 0, 0)
-            db %10100010, 1         ;  5 magenta      (5, 0, 5)
-            db %10101000, 0         ;  6 brown        (5, 2, 0)
-            db %10110110, 1         ;  7 light grey   (5, 5, 5)
-            db %01001001, 0         ;  8 dark grey    (2, 2, 2)
-            db %01001011, 1         ;  9 light blue   (2, 2, 7)
-            db %01011101, 0         ; 10 light green  (2, 7, 2)
-            db %01011111, 1         ; 11 light cyan   (2, 7, 7)
-            db %11101001, 0         ; 12 light red    (7, 2, 2)
-            db %11101011, 1         ; 13 light magenta (7, 2, 7)
-            db %11111101, 0         ; 14 yellow       (7, 7, 2)
-            db %11111111, 1         ; 15 white        (7, 7, 7)
+            db %00000010, 0         ;  1 blue          (0, 0, 4)
+            db %00010000, 0         ;  2 green         (0, 4, 0)
+            db %00010010, 0         ;  3 cyan          (0, 4, 4)
+            db %10000000, 0         ;  4 red           (4, 0, 0)
+            db %10000010, 0         ;  5 magenta       (4, 0, 4)
+            db %10001100, 0         ;  6 brown         (4, 3, 0)
+            db %10010010, 0         ;  7 light grey    (4, 4, 4)
+            db %01101101, 1         ;  8 dark grey     (3, 3, 3)
+            db %01101111, 1         ;  9 light blue    (3, 3, 7)
+            db %01111101, 1         ; 10 light green   (3, 7, 3)
+            db %01111111, 1         ; 11 light cyan    (3, 7, 7)
+            db %11101101, 1         ; 12 light red     (7, 3, 3)
+            db %11101111, 1         ; 13 light magenta (7, 3, 7)
+            db %11111101, 1         ; 14 yellow        (7, 7, 3)
+            db %11111111, 1         ; 15 white         (7, 7, 7)
 
 ; ------------------------------------------------------------------ boxes
 

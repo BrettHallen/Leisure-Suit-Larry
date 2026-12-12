@@ -18,7 +18,10 @@ remake's make_nex.py.)
   PAGE=OV.BIN an overlay (../src/ovl.asm): code assembled at 0000h, put in
               page PAGE, which the program switches into slot 0 to run it
 
-Usage: python3 make_nex.py CODE.BIN OUT.NEX [PAGE=OV.BIN ...]
+  LABEL:=N    the program's byte at LABEL set to N (build.sh makes LSL1N.NEX,
+              the Next's own letters, with rom_font:=1)
+
+Usage: python3 make_nex.py CODE.BIN OUT.NEX [PAGE=OV.BIN ...] [LABEL:=N ...]
 """
 import struct
 import sys
@@ -47,13 +50,20 @@ def main():
     code = code[ORG:]
     if labels["code_end"] > 0xDE00 - 256:
         raise SystemExit(f"the program reaches {labels['code_end']:04X}h: into the stack")
-    mem = code.ljust(len(CODE_PAGES) * PAGE, b"\0")
+    mem = bytearray(code.ljust(len(CODE_PAGES) * PAGE, b"\0"))
+    for arg in sys.argv[3:]:
+        if ":=" in arg:
+            n, v = arg.split(":=", 1)
+            mem[labels[n] - ORG] = int(v, 0)
+            print(f"{n} = {int(v, 0)}")
     banks = {}
     for k, p in enumerate(CODE_PAGES):
         b = banks.setdefault(p // 2, bytearray(BANK))
         b[(p & 1) * PAGE:(p & 1) * PAGE + PAGE] = mem[k * PAGE:(k + 1) * PAGE]
 
     for arg in sys.argv[3:]:
+        if ":=" in arg:
+            continue
         p, f = arg.split("=", 1)
         p = int(p)
         ov = Path(f).read_bytes()

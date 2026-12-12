@@ -162,6 +162,9 @@ copy_pens:
             ld (hl), a
             inc hl
             djnz copy_pens
+            ld a, (rom_font)        ; (LSL1N.NEX: the Next's own letters)
+            or a
+            jp nz, no_font
             ld e, T_FILE            ; the IBM font's letters 0-127, if lslconv found it
             ld a, F_FONT
             call res_find
@@ -841,6 +844,7 @@ sp_tmp:     db 0
 pic_list:   ds 256
 view_list:  ds 256
 res_sum:    dw 0
+rom_font:   db 0                    ; 1: keep the ROM's letters (make_nex.py sets it for LSL1N.NEX)
 font:       ds 1024                 ; letters 0-127, 8 bytes each
 code_end:
 

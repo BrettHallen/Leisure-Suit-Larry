@@ -130,7 +130,7 @@ Everything is in 8K pages. An unexpanded Next has pages 0-95.
 | 7 | an overlay: saving and restoring games (`src/ov_save.asm`) |
 | 8 | its data: the PC's DS:0000-05E2 image, the script (what was loaded and drawn this room), and the blocks of a save file on their way to and from the SD card |
 | 92-95 | the screen buffer kept while show.obj shows an item |
-| 1-3, 9, 91 | free: more overlays, the sound data |
+| 1-3, 9, 91 | free: more overlays |
 
 The Z80 sees 64K as eight 8K **slots**. While the game runs:
 
@@ -167,7 +167,7 @@ bookkeeping only.
 | Text: message windows, status line, input line, menus | The same layout on the 40x25 text grid |
 | Parser: WORDS.TOK synonym groups, `said()` | Same, reading WORDS.TOK from `RES.BIN` |
 | Sound: PCjr/Tandy note lists, 3 tone voices and noise | The Tandy sound on the AY (see below) |
-| Keyboard: arrows to walk, typing, Esc for menus, function keys | Next keyboard and cursor keys, joystick to walk. The function keys are **Inv Video then a number**: Inv Video (Caps Shift + 4) and then 1-9 for F1-F9, 0 for F10, as Brett's Locomotive BASIC conversion does. The NMI button is left alone: the QL core uses NMI + number, but it gave trouble on the Locomotive conversion |
+| Keyboard: arrows to walk, typing, Esc for menus, function keys | Next keyboard and cursor keys, joystick to walk. The function keys are **Inv Video then a number**: Inv Video (Caps Shift + 4) and then 1-9 for F1-F9, 0 for F10, as Brett's Locomotive BASIC conversion does. Brett asked (2026-12-12) for the PC's Alt and Ctrl keys: **Symbol Shift + Z, X, V, D, E, I, M, P** are the eight Alt keys LSL1 uses (those letters lose their symbols), and **Graph (Caps Shift + 9), then a letter** is Ctrl and that letter. The NMI button is left alone: the QL core uses NMI + number, but it gave trouble on the Locomotive conversion |
 | Save and restore to disk | esxDOS writes the save to the SD card |
 
 ### Sound
@@ -176,11 +176,34 @@ Brett chose the **Tandy / PCjr** sound for the Next (2026-12-11): all three
 tone voices and the noise voice on the AY, which has 3 tone channels and a
 noise generator of its own. There is no PC speaker mode on the Next.
 
-The sounds stay in the game's own format in `RES.BIN`. The player reads
-the notes as the PC did and turns each note's frequency into an AY period
-with a table built into the program (from the chips' clocks, not from the
-game), and each volume into the AY's nearest level. It keeps the PC's
-timing.
+The sounds stay in the game's own format in `RES.BIN`. `src/sound.asm`
+is a port of the PC's player, routine by routine (AGI 7ECFh start, 7F55h
+the 60 Hz tick, 7FFAh stop, 802Ch note out, 809Bh volume out, the volume
+envelope at DS:17AE, v23 and the Tandy's "+2 when loud" quirk). It makes
+exactly the bytes the PC sends to the Tandy's chip (port C0h) and hands
+each to `chip_out`, which keeps the chip's registers and sets the AYs to
+match:
+
+* TurboSound (NextReg 08h bit 1), all AYs mono (NextReg 09h bits 5-7), as
+  the Tandy had one speaker. AY 1's tones A, B, C play voices 0-2, AY 2's
+  channel A the noise. They are set up at the start (`s_sound` in
+  `src/ov_save.asm`, the start-up overlay).
+* Tone: the Tandy's chip runs at 3.579545 MHz and divides by 32, the AY at
+  1.75 MHz by 16, so the AY period is the divider * 0.978
+  (divider - divider * 23 / 1024; a divider of 0 is 1024).
+* Noise: white noise on the AY's noise generator (period = the shift rate's
+  divider of 16, 32, 64 or voice 2's, * 0.978, at most 31); the Tandy's
+  "periodic" noise as a tone 16 times lower.
+* Volume: the chip's 2 dB steps to the AY's nearest level
+  (15, 14, 13, 11, 10, 10, 9, 8, 8, 7, 6, 6, 5, 4, 4, off).
+
+The Next runs as machine type 2, a Tandy (`start_machine` in `agi.asm`),
+as the PC interpreter's `-t` does. So the game also sets up the Tandy's
+keys: the number keys walk Larry and + and - set the volume. Type 0 (a
+PC) is kept for the checks: then only voice 0 counts and nothing plays.
+
+The 60 Hz ticks come from the main loop (`host_wait`), not an interrupt,
+as before: while the Next is busy drawing a room the music waits.
 
 ## 6. How we check it
 
@@ -203,6 +226,8 @@ As in Lemmings: decide how to verify before writing much code.
   (`host.asm`), the check stops it and does what the PC did. After every
   cycle it compares all the variables (bar the clock), flags, objects and
   the picture buffer. The desktop remake is checked the same way.
+  With `--sound` it also compares every byte both send to the Tandy's
+  sound chip and the tick it went, and checks the AYs follow them.
 * **Brett on real hardware** for speed, colours, sound and feel.
 
 ## 7. Steps
@@ -215,7 +240,7 @@ As in Lemmings: decide how to verify before writing much code.
 | 3 | **Under way.** The interpreter core: variables, flags, the logic dispatcher, text windows; the title and the age quiz run |
 | 4 | Animated objects, walking, priority and room changes: walk Larry round the game |
 | 5 | **Done.** The parser, inventory, menus, save and restore (the PC's file format: checked byte for byte against the real interpreter, and restoring either side's saves keeps step with it): the game is playable |
-| 6 | The Tandy sound on the AY |
+| 6 | **Done.** The Tandy sound on the AY: every byte for the chip checked against the real interpreter's, tick by tick |
 | 7 | Whole-game checks and real-hardware polish |
 
 ## 8. Questions for Brett

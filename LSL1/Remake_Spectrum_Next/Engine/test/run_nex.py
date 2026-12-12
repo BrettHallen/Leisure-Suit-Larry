@@ -126,6 +126,8 @@ class Next:
         self.pal_i, self.pal_half = 0, None
         self.files, self.next_handle, self.calls = {}, 1, 0
         self.port_7ffd = self.port_1ffd = 0
+        self.ay = [[0] * 16, [0] * 16]                  # TurboSound: AY 1, AY 2's registers
+        self.ay_chip, self.ay_sel, self.ay_log = 0, 0, None
         self.l2_on = False
         self.border = 0
         self.keys = set()
@@ -226,6 +228,15 @@ class Next:
             self.port_7ffd = v
         elif port == 0x1FFD:
             self.port_1ffd = v
+        elif port == 0xFFFD:
+            if v >= 0xFC:
+                self.ay_chip = 0 if v & 3 == 3 else 1
+            else:
+                self.ay_sel = v & 15
+        elif port == 0xBFFD:
+            self.ay[self.ay_chip][self.ay_sel] = v
+            if self.ay_log is not None:
+                self.ay_log.append((self.ay_chip, self.ay_sel, v))
         elif port & 0xFF == 0xFE:
             self.border = v & 7
 
@@ -440,6 +451,57 @@ class Next:
     def shot(self, path):
         from PIL import Image
         Image.frombytes("RGB", (320, 256), self.screen()).resize((640, 512), Image.NEAREST).save(path)
+
+
+class AyRef:
+    """what chip_out (src/sound.asm) should leave in the AYs for the bytes so
+    far: tones 0-2 on AY 1's A, B, C, the noise on AY 2's channel A"""
+    VOLS = [15, 14, 13, 11, 10, 10, 9, 8, 8, 7, 6, 6, 5, 4, 4, 0]
+
+    def __init__(self):
+        self.ay = [[0] * 16, [0] * 16]
+        self.ay[0][7], self.ay[1][7] = 0x38, 0x37
+        self.div, self.reg, self.noise = [0, 0, 0], 0, 0
+
+    @staticmethod
+    def period(d):
+        d = d or 1024
+        return d - (d * 23 >> 10)
+
+    def tone(self, v):
+        p = self.period(self.div[v])
+        self.ay[0][2 * v], self.ay[0][2 * v + 1] = p & 255, p >> 8
+        if v == 2 and self.noise & 3 == 3:
+            self.noise_out()
+
+    def noise_out(self):
+        rr = self.noise & 3
+        p = self.period(self.div[2] if rr == 3 else 16 << rr)
+        if self.noise & 4:
+            self.ay[1][6], self.ay[1][7] = min(p, 31), 0x37
+        else:
+            t = min(p * 16, 0xFFF)
+            self.ay[1][0], self.ay[1][1], self.ay[1][7] = t & 255, t >> 8, 0x3E
+
+    def byte(self, b):
+        if b & 0x80:
+            self.reg = (b >> 4) & 7
+            v = self.reg >> 1
+            if self.reg & 1:
+                if v == 3:
+                    self.ay[1][8] = self.VOLS[b & 15]
+                else:
+                    self.ay[0][8 + v] = self.VOLS[b & 15]
+            elif v == 3:
+                self.noise = b & 7
+                self.noise_out()
+            else:
+                self.div[v] = (self.div[v] & 0x3F0) | (b & 15)
+                self.tone(v)
+        elif not self.reg & 1 and self.reg >> 1 != 3:
+            v = self.reg >> 1
+            self.div[v] = (self.div[v] & 15) | ((b & 0x3F) << 4)
+            self.tone(v)
 
 
 def started(build, L):
@@ -683,6 +745,24 @@ def step2_keys(nx, build):
     print("6. the view viewer's keys and animation work; screenshots too")
 
 
+def step6(nx):
+    """chip_out (src/sound.asm): every kind of byte for the Tandy's chip, and
+    the AYs after each as AyRef says (lockstep.py --sound checks the bytes
+    against the original's)"""
+    import random
+    rnd = random.Random(6)
+    ref = AyRef()
+    ref.ay = [list(r) for r in nx.ay]     # (the viewer didn't set the AYs up: as they are)
+    stream = [0x80, 0x00, 0x8F, 0x3F, 0xA5, 0x12, 0xC0, 0x00, 0xCA, 0x2B, 0x9F, 0x90, 0xB7, 0xD3, 0xFF, 0xF0,
+              0xE0, 0xE1, 0xE2, 0xE4, 0xE5, 0xE6, 0xE3, 0xE7, 0xC1, 0x05, 0x00, 0x13, 0x2A]
+    stream += [rnd.randrange(256) for _ in range(3000)]
+    for i, b in enumerate(stream):
+        nx.call(nx.L["chip_out"], a=b)
+        ref.byte(b)
+        assert nx.ay == ref.ay, "chip_out: byte %d (%02Xh): AYs %s, should be %s" % (i, b, nx.ay, ref.ay)
+    print("7. chip_out: %d bytes for the Tandy's chip, the AYs right after each" % len(stream))
+
+
 def main():
     build = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "build"
     L = load_map(build / "main.map")
@@ -692,6 +772,7 @@ def main():
     step1_keys(nx, build)
     step2(nx, build)
     step2_keys(nx, build)
+    step6(nx)
     print("all checks passed")
 
 

@@ -32,6 +32,7 @@ FMT_SIZE    EQU 1000
 parse_buf   EQU fmt_buf + FMT_SIZE              ; the line typed, tidied for the parser (text.asm)
 word_at     EQU parse_buf + 80                  ; where each word typed starts in it (10 words)
 G_END       EQU word_at + 20
+G_ENV       EQU G_END                           ; the sounds' volume envelope (DS:17AE, to 80h; 80 bytes, kept)
 
 ; an object (2Bh bytes, laid out as the PC's: Remake_SDL3/src/core/agi.h)
 OBJ_SIZE    EQU $2B
@@ -125,6 +126,7 @@ V_KEY       EQU 19
 V_COMPUTER  EQU 20
 V_WIN_TIME  EQU 21
 V_SOUND     EQU 22
+V_VOLUME    EQU 23
 V_INPUT_LEN EQU 24
 V_SEL_ITEM  EQU 25
 V_MONITOR   EQU 26

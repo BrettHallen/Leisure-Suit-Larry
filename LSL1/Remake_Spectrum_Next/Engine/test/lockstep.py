@@ -59,9 +59,9 @@ ERRORS = {1: "a command that isn't done yet", 2: "an unknown test", 3: "a logic 
           15: "waiting for a key that never came"}
 
 
-def run_agisim(orig, game, keys, cycles, out, saves=None):
+def run_agisim(orig, game, keys, cycles, out, saves=None, machine="tandy"):
     cmd = [sys.executable, str(orig / "tools" / "agisim.py"), "--game", str(game), "--keys", keys,
-           "--cycles", str(cycles), "--dump", str(out)]
+           "--cycles", str(cycles), "--dump", str(out), "--args", "-e -t" if machine == "tandy" else "-e -p"]
     if saves:
         cmd += ["--save-dir", str(saves)]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -107,13 +107,18 @@ def compare(a, c):
 class Port:
     """the Next's interpreter in the model, fed what the original got"""
 
-    def __init__(self, build, saves=None):
+    def __init__(self, build, saves=None, machine="tandy"):
         self.L = run_nex.load_map(build / "main.map")
         self.nx = run_nex.Next(build / "LSL1.NEX", self.L, build / "sd" / "LSL1")
         self.nx.saves = saves
         L, nx = self.L, self.nx
+        nx.m.memory[L["start_machine"]] = 2 if machine == "tandy" else 0
+        self.in_tick = 0
+        self.ay_ref, self.ay_bad = run_nex.AyRef(), None
+        self.sound = []                         # (tick, C0h, byte): what went to the Tandy's chip
         nx.hooks = {L["host_wait"]: self.h_wait, L["host_key_ready"]: self.h_key_ready,
-                    L["host_key_read"]: self.h_key_read, L["host_bios_ticks"]: self.h_bios_ticks}
+                    L["host_key_read"]: self.h_key_read, L["host_bios_ticks"]: self.h_bios_ticks,
+                    L["chip_out"]: self.h_chip_out}
         for a in nx.hooks:
             nx.m.set_breakpoint(a)
         nx.m.set_breakpoint(L["agi_loop"])
@@ -149,6 +154,18 @@ class Port:
     def h_key_read(self):
         self.nx.m.hl = self.bios.pop(0) if self.bios else 0
 
+    def h_chip_out(self):
+        self.ay_check()
+        self.ay_ref.byte(self.nx.m.a)
+        self.sound.append((self.abs_ticks + self.in_tick, 0xC0, self.nx.m.a))   # (agisim counts a tick before it runs)
+        return "on"                             # (and on into chip_out: the AYs)
+
+    def ay_check(self):
+        """the AYs as chip_out left them for the bytes before"""
+        if self.sound and self.nx.ay != self.ay_ref.ay:
+            self.ay_bad = self.ay_bad or "after byte %d (%02Xh): AYs %s, should be %s" % (
+                len(self.sound) - 1, self.sound[-1][2], self.nx.ay, self.ay_ref.ay)
+
     def h_bios_ticks(self):
         if self.times:
             self.nx.m.hl = self.times.pop(0)
@@ -179,7 +196,9 @@ class Port:
         self.tick()
 
     def tick(self):
+        self.in_tick = 1
         self.nx.call(self.L["agi_tick60"])
+        self.in_tick = 0
         self.ticks_this_cycle += 1
         self.abs_ticks += 1
 
@@ -232,14 +251,46 @@ def patch_run_nex():
             except AssertionError as e:
                 pc = m.pc
                 if pc in hooks:
-                    hooks[pc]()
-                    self.ret()
+                    if hooks[pc]() == "on":
+                        self.step_over(pc)
+                    else:
+                        self.ret()
                     continue
                 if pc == getattr(self, "stop_at", None):
                     return
                 raise e
     Next.run = run
     Next._hooked = True
+
+
+def sound_events(path, last_tick):
+    """the original's writes to the Tandy's chip (port C0h), as Remake_SDL3's lockstep.py reads them"""
+    out = []
+    for line in open(path):
+        t, port, v = line.split()
+        t, port, v = int(t), int(port, 16), int(v, 16)
+        if t <= last_tick and port == 0xC0:
+            out.append((t, port, v))
+    return out
+
+
+def sound_compare(work, p, last_tick):
+    p.ay_check()
+    if p.ay_bad:
+        print("Sound: the AYs differ from what the chip's bytes should make them,", p.ay_bad)
+        return False
+    port_sound = p.sound
+    a = sound_events(work / "sound.txt", last_tick)
+    b = [x for x in port_sound if x[0] <= last_tick]
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            print("Sound: write %d differs: original tick %d %02Xh, Next tick %d %02Xh" % (i, x[0], x[2], y[0], y[2]))
+            return False
+    if len(a) != len(b):
+        print("Sound: the original wrote %d bytes to the chip, the Next %d" % (len(a), len(b)))
+        return False
+    print("Sound: all %d bytes to the chip match, and the AYs follow them." % len(a))
+    return True
 
 
 def main():
@@ -258,6 +309,10 @@ def main():
     ap.add_argument("--seed", nargs="*", default=[], help="saved games put in both first")
     ap.add_argument("--shot-keys", action="store_true",
                     help="a screenshot each time a key comes to a wait for one (BUILD/lockstep_keyN.png)")
+    ap.add_argument("--machine", default="tandy", choices=["tandy", "pc"],
+                    help="tandy (default: the original's -t, as the Next plays) or pc (-p: the PC speaker, one voice)")
+    ap.add_argument("--sound", action="store_true",
+                    help="also compare the bytes both send to the Tandy's sound chip, tick by tick (with --machine tandy)")
     ap.add_argument("--shot", type=int, nargs="*", default=[], help="screenshots of the Next at the start of these cycles")
     a = ap.parse_args()
     orig = Path(a.orig)
@@ -276,10 +331,10 @@ def main():
     if a.reuse and (work / "state.jsonl").exists():
         recs = [json.loads(line) for line in open(work / "state.jsonl")]
     else:
-        recs = run_agisim(orig, game, a.keys, a.cycles, work, agi_saves)
+        recs = run_agisim(orig, game, a.keys, a.cycles, work, agi_saves, a.machine)
 
     patch_run_nex()
-    p = Port(build, next_saves)
+    p = Port(build, next_saves, a.machine)
     if a.shot_keys:
         p.shot_keys = 0
     if p.error():
@@ -326,6 +381,8 @@ def main():
             if code == 15 and nxt.get("final"):
                 # the original's run ended mid-cycle, waiting for a key: so does the Next
                 print("%d of %d cycles match; both end waiting for a key." % (checked, len(full)))
+                if a.sound:
+                    return 0 if sound_compare(work, p, nxt["ticks"]) else 1
                 return 0
             print("The Next stopped in cycle %d (room %d): error %d, %s (%d)" %
                   (now["cycle"], now["room"], code, ERRORS.get(code, "?"), about))
@@ -335,7 +392,10 @@ def main():
             while p.ticks_this_cycle < nxt["ticks"] - now["ticks"]:
                 p.tick()
     print("%d of %d cycles match." % (checked, len(full)))
-    return 0 if checked >= len(full) - 1 else 1
+    ok = checked >= len(full) - 1
+    if a.sound:
+        ok = sound_compare(work, p, full[-1]["ticks"]) and ok
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

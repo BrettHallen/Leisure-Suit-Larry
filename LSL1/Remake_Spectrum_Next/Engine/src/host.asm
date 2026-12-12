@@ -16,7 +16,9 @@
 ; capitals; Symbol Shift for the Spectrum's symbols. Caps Shift with 5, 6,
 ; 7, 8: the arrows (they walk Larry). Caps Shift + 0 (Delete): backspace.
 ; Caps Shift + 1 (Edit): Esc. Caps Shift + 3 (True Video): Tab. Inv Video (Caps Shift + 4) then 1-9, 0: the
-; function keys F1-F10.
+; function keys F1-F10. Graph (Caps Shift + 9) then a letter: Ctrl and the
+; letter. Symbol Shift + Z, X, V, D, E, I, M, P: the Alt keys LSL1 uses
+; (in place of those keys' symbols; the rest keep theirs).
 
 KEYS_MAX    EQU 16
 
@@ -155,8 +157,23 @@ ks_pressed:
             ld a, (ks_fkey)         ; Inv Video, then a digit: a function key
             or a
             jp z, kp_plain
+            ld b, a
             xor a
             ld (ks_fkey), a
+            ld a, b
+            cp $FE                  ; Graph, then a letter: Ctrl and the letter
+            jp nz, kp_fkey
+            ld hl, ks_letters
+            add hl, de
+            ld a, (hl)
+            sub 'a'
+            cp 26
+            jp nc, kp_plain
+            inc a
+            ld l, a
+            ld h, 0
+            jp kp_put
+kp_fkey:
             ld hl, ks_fkeys
             add hl, de
             ld a, (hl)
@@ -174,6 +191,11 @@ kp_plain:
             ld a, (hl)
             ld l, a
             ld h, 0
+            bit 7, a                ; an Alt key: its scan code, ASCII 0
+            jp z, kp_put
+            and $7F
+            ld h, a
+            ld l, 0
             jp kp_put
 kp_not_sym:
             ld a, (ks_caps)
@@ -187,8 +209,8 @@ kp_not_sym:
             ld h, (hl)
             ld l, a
             ld a, h
-            cp $FF                  ; Inv Video: wait for the digit
-            jp nz, kp_put
+            cp $FE                  ; Inv Video (FFh): wait for the digit; Graph (FEh): the letter
+            jp c, kp_put
             ld (ks_fkey), a
             jp kp_done
 kp_lower:
@@ -225,14 +247,20 @@ kp_done:
 ; the keys, by half-row (FEh, FDh, FBh, F7h, EFh, DFh, BFh, 7Fh), bit 0 first
 ks_letters:
             db 0, "zxcv", "asdfg", "qwert", "12345", "09876", "poiuy", 13, "lkjh", " ", 0, "mnb"
-ks_symbols:
-            db 0, ":", "#?/", "~|", 92, "{}", "<>", "=<>", "!@#$%", "_)(", 39, "&", 34, ";", "c][", 13, "=+-^", " ", 0, ".,*"
+ks_symbols: ; (80h + a scan code: that Alt key, ASCII 0)
+            db 0, $80 + 44, $80 + 45, "?", $80 + 47             ; Alt-Z (quit), Alt-X (skip the quiz), Alt-V (the version)
+            db "~|", $80 + 32, "{}"                     ; Alt-D (Sierra's debug mode)
+            db "<>", $80 + 18, "<>"                     ; Alt-E (debug: where things are)
+            db "!@#$%", "_)(", 39, "&"
+            db $80 + 25, ";", $80 + 23, "]["            ; Alt-P (debug: the priority screen), Alt-I (debug: an object)
+            db 13, "=+-^"
+            db " ", 0, $80 + 50, ",*"                   ; Alt-M (debug: memory)
 ks_capped:  ; words: scan code << 8 | ASCII
             dw 0, 'Z', 'X', 'C', 'V'
             dw 'A', 'S', 'D', 'F', 'G'
             dw 'Q', 'W', 'E', 'R', 'T'
             dw $011B, 0, $0F09, $FF00, $4B00    ; Edit: Esc; True Video: Tab; Inv Video; 5: left
-            dw $0E08, 0, $4D00, $4800, $5000    ; Delete; 8 right, 7 up, 6 down
+            dw $0E08, $FE00, $4D00, $4800, $5000    ; Delete; Graph: Ctrl; 8 right, 7 up, 6 down
             dw 'P', 'O', 'I', 'U', 'Y'
             dw $1C0D, 'L', 'K', 'J', 'H'
             dw $011B, 0, 'M', 'N', 'B'          ; Break: Esc

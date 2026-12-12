@@ -75,13 +75,13 @@ agi_init:
             ret c
             call items_init
             ret c
-            ld a, OV_SAVE           ; saved games: DS as it starts
+            ld a, OV_SAVE           ; saved games: DS as it starts (and the AYs ready)
             ld hl, OVS_INIT
             call ov_enter
             ld a, 3
             ld (tick60), a
-            xor a
-            ld (agi_machine), a     ; a PC (0), as agisim's
+            ld a, (start_machine)   ; a Tandy (2); the checks may make it a PC (0)
+            ld (agi_machine), a
             ld a, 3
             ld (agi_display), a     ; EGA
             call text_init
@@ -206,6 +206,10 @@ ds_tables:
             ld de, cmd_argc
             ld b, CMD_COUNT
             call ds_argc
+            ld hl, WINDOW + $17AE   ; the sounds' volume envelope
+            ld de, G_ENV
+            ld bc, 80
+            ldir
             ld a, (WINDOW + $0D0D)  ; the escape character
             ld (text_escape), a
             or a
@@ -853,6 +857,7 @@ oi_ok:
 agi_error:  dw 0                    ; the first thing that went wrong, and what about
 agi_quit:   db 0
 agi_machine: db 0                   ; DS:1126: 0 a PC, 2 a Tandy
+start_machine: db 2                 ; (the PC original's -t: a Tandy; test/lockstep.py --machine pc pokes 0)
 agi_display: db 0                   ; DS:1128: 3 EGA
 agi_nobjs:  db 0
 agi_nitems: db 0
