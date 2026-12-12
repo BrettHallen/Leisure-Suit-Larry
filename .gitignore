@@ -5,7 +5,7 @@
 # Tools and docs under Original_IBM/ are tracked; the game folders are not.
 LSL1/Original_*/Source*/
 LSL1/Original_*/Game_Files/
-#LSL1/Original_*/extracted/
+LSL1/Original_*/extracted/
 
 # Safety net: game file types, wherever they end up
 *.img
