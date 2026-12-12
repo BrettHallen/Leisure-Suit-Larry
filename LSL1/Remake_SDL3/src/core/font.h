@@ -14,7 +14,7 @@ int font_load(uint8_t font[256][8], const char *path);
 
 /* Look for ibm-ega__8x8.bin (or the PC/VGA 8x8 dumps) in the game folder
  * and up to two folders above it (so LSL1/Original_IBM is found from
- * Original_IBM/Source1/Game). Returns 1 if one was loaded. */
+ * Original_IBM/Game_Files/Game). Returns 1 if one was loaded. */
 int font_find(uint8_t font[256][8], const char *game_dir);
 
 #endif

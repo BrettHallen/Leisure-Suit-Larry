@@ -1,0 +1,15 @@
+lslconv: the Spectrum Next remake's files, from Original_IBM/Game_Files/Game
+
+AGIDATA.OVL     8192 bytes  CRC-32 477BD79B
+LOGDIR           177 bytes  CRC-32 2F82E0B1
+OBJECT           311 bytes  CRC-32 1CB5F786
+PICDIR           138 bytes  CRC-32 FDDFAF76
+SNDDIR           102 bytes  CRC-32 578DE438
+VIEWDIR          573 bytes  CRC-32 03629772
+VOL.0          66731 bytes  CRC-32 B7A0F8FA
+VOL.1         146558 bytes  CRC-32 4917E107
+VOL.2         237821 bytes  CRC-32 42C8CD81
+WORDS.TOK       6597 bytes  CRC-32 295FE597
+
+logics 46, pictures 43, views 151, sounds 28, files 5
+RES.BIN 57 pages (466944 bytes, 932 spare)

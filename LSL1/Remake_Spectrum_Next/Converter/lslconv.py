@@ -149,7 +149,11 @@ def main():
 
     (out / "RES.BIN").write_bytes(res)
     (out / "INDEX.BIN").write_bytes(bytes(idx))
-    lines = ["lslconv: the Spectrum Next remake's files, from " + str(game), ""]
+    try:                                # (the game folder as the repo names it, not this computer's path)
+        where = Path(game).resolve().relative_to(HERE.parent.parent.resolve()).as_posix()
+    except ValueError:
+        where = Path(game).name
+    lines = ["lslconv: the Spectrum Next remake's files, from " + where, ""]
     for f in sorted(game.iterdir()):
         if f.is_file() and (f.name.upper() in FILES + ["AGIDATA.OVL"] or f.name.upper().endswith("DIR")
                             or f.name.upper().startswith("VOL.")):

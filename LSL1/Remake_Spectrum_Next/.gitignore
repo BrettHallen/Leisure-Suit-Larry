@@ -1,9 +1,8 @@
 # The Spectrum Next remake: what the build and lslconv make.
-# Engine/build/sd holds files converted from the game: never commit them.
-Engine/build/
+#Engine/build/
 Converter/__pycache__/
-*.NEX
-*.nex
-RES.BIN
-INDEX.BIN
-LSLCONV.TXT
+#*.NEX
+#*.nex
+#RES.BIN
+#INDEX.BIN
+#LSLCONV.TXT
