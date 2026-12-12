@@ -1,0 +1,428 @@
+Views in this copy of the game. Cel sizes are WxH in AGI pixels
+(each is 2 screen pixels wide). "m" = drawn mirrored from another loop.
+
+view   0: 4 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32 7x33 7x32 7x32 7x32
+    loop 1: 7x33m 7x32m 7x32m 7x32m 7x33m 7x32m 7x32m 7x32m
+    loop 2: 7x32 7x32 7x32 7x32 7x32 7x32
+    loop 3: 7x32 7x32 7x32 7x32 7x32 7x32
+view   1: 1 loop(s)
+    loop 0: 8x32 8x30 8x30 8x30 8x29 8x28 7x23 12x20 23x14
+view   2: 2 loop(s)
+    loop 0: 9x33 9x31 9x33 9x33 9x33 9x30 9x33 9x33
+    loop 1: 6x33 9x31 7x33 8x33 7x33 6x30 9x33 6x33
+view   3: 1 loop(s)
+    loop 0: 9x33 9x33 9x33 9x33
+view   4: 1 loop(s)
+    loop 0: 30x24 30x24 30x24 30x24 30x24 30x24 30x24
+view   5: 2 loop(s)
+    loop 0: 7x34 7x34
+    loop 1: 7x34m 7x34m
+view   6: 2 loop(s)
+    loop 0: 30x23 25x23 30x23
+    loop 1: 25x23 25x23
+view   7: 3 loop(s)
+    loop 0: 7x20 7x20 8x22 10x25 10x25 14x23 10x25 12x28 11x21 12x28 11x32
+    loop 1: 8x33 7x50 6x56 6x38 6x20
+    loop 2: 6x9
+view   8: 1 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32 7x33 7x32 7x32 7x32
+view   9: 1 loop(s)
+    loop 0: 7x29
+view  10: 1 loop(s)
+    loop 0: 21x36 21x36 21x36 21x36 21x36
+view  12: 1 loop(s)
+    loop 0: 26x47 26x47 26x47 26x47 26x47 26x47
+view  13: 4 loop(s)
+    loop 0: 10x33 10x32 10x32 10x32 10x33 10x32
+    loop 1: 10x33m 10x32m 10x32m 10x32m 10x33m 10x32m
+    loop 2: 7x29 7x31 7x32 7x32 7x28 7x32
+    loop 3: 7x32 7x31 7x32 7x31
+view  14: 3 loop(s)
+    loop 0: 20x34 15x34 14x34 15x34 17x41
+    loop 1: 17x17 17x17
+    loop 2: 13x34
+view  15: 2 loop(s)
+    loop 0: 13x23 13x23 13x23 13x23
+    loop 1: 13x23 13x23 13x23 13x23 13x23 13x23
+view  16: 1 loop(s)
+    loop 0: 38x25 38x26 38x27 38x29
+view  17: 1 loop(s)
+    loop 0: 8x32 9x32 8x32
+view  18: 1 loop(s)
+    loop 0: 36x27 36x27 36x27 36x27
+view  20: 1 loop(s)
+    loop 0: 9x34 9x34 9x34 9x34 9x34 9x34 9x34 9x34
+view  21: 4 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32 7x33 7x32 7x32 7x32
+    loop 1: 7x33m 7x32m 7x32m 7x32m 7x33m 7x32m 7x32m 7x32m
+    loop 2: 7x32 7x32 7x32 7x32 7x32 7x32
+    loop 3: 7x32 7x32 7x32 7x32 7x32 7x32
+view  22: 1 loop(s)
+    loop 0: 38x10
+view  24: 1 loop(s)
+    loop 0: 30x36 30x36 30x36 30x36
+view  26: 1 loop(s)
+    loop 0: 10x28 10x24 10x19 1x2
+view  27: 1 loop(s)
+    loop 0: 30x29 30x29 30x29 30x29 30x29 30x29 30x29 30x29 30x29 30x29
+view  28: 1 loop(s)
+    loop 0: 9x83 9x83 10x83 10x83 10x83 10x83 9x83
+view  29: 4 loop(s)
+    loop 0: 9x27 9x31 9x32 9x27 9x31 9x32
+    loop 1: 9x27m 9x31m 9x32m 9x27m 9x31m 9x32m
+    loop 2: 10x34 10x34 10x34 10x34
+    loop 3: 7x32 7x32 7x32 7x32
+view  30: 1 loop(s)
+    loop 0: 10x30 10x30 10x30 10x30 10x30 10x30 10x30 10x30 10x30 10x30 7x30
+view  31: 2 loop(s)
+    loop 0: 46x85 34x78
+    loop 1: 19x43 19x43
+view  32: 1 loop(s)
+    loop 0: 19x31 19x31 19x31 19x31
+view  33: 1 loop(s)
+    loop 0: 63x48 2x3
+view  38: 1 loop(s)
+    loop 0: 45x24
+view  39: 1 loop(s)
+    loop 0: 65x23 69x60
+view  40: 1 loop(s)
+    loop 0: 62x23 44x23
+view  41: 1 loop(s)
+    loop 0: 38x23 82x56
+view  42: 1 loop(s)
+    loop 0: 74x14 37x14 13x14 24x32
+view  43: 2 loop(s)
+    loop 0: 24x31 24x32 24x33 24x32
+    loop 1: 24x31m 24x32m 24x33m 24x32m
+view  44: 4 loop(s)
+    loop 0: 14x43 14x43 14x41 14x41 14x43 14x43 14x41 14x41
+    loop 1: 14x43m 14x43m 14x41m 14x41m 14x43m 14x43m 14x41m 14x41m
+    loop 2: 17x63 17x63 17x63
+    loop 3: 17x63 17x63 17x63
+view  45: 3 loop(s)
+    loop 0: 11x29 11x30 11x29 11x29
+    loop 1: 11x29m 11x30m 11x29m 11x29m
+    loop 2: 11x29 11x29
+view  47: 2 loop(s)
+    loop 0: 15x18 15x18 15x18 15x18 15x18 15x18 15x18
+    loop 1: 15x9
+view  49: 4 loop(s)
+    loop 0: 7x19 7x19 7x19 7x18
+    loop 1: 7x19m 7x19m 7x19m 7x18m
+    loop 2: 7x19 7x19 7x18
+    loop 3: 7x19 7x19 7x18
+view  50: 3 loop(s)
+    loop 0: 8x68 8x68 8x68 8x68 8x68 8x68 8x68 8x68 8x68 8x68
+    loop 1: 50x36 50x36
+    loop 2: 23x36 23x36 23x36 23x36 23x36
+view  51: 3 loop(s)
+    loop 0: 9x12 9x12 9x12 9x12 9x12
+    loop 1: 26x12 26x12 26x12
+    loop 2: 17x38 17x36 17x38 17x36
+view  52: 1 loop(s)
+    loop 0: 15x40 15x40 15x40 15x40
+view  53: 3 loop(s)
+    loop 0: 9x35 9x35
+    loop 1: 10x35 10x35
+    loop 2: 9x35
+view  54: 4 loop(s)
+    loop 0: 11x37 11x37
+    loop 1: 11x37m 11x37m
+    loop 2: 11x37
+    loop 3: 11x37
+view  55: 1 loop(s)
+    loop 0: 33x15
+view  56: 1 loop(s)
+    loop 0: 11x63 11x63
+view  57: 2 loop(s)
+    loop 0: 6x7
+    loop 1: 5x57 5x57
+view  58: 1 loop(s)
+    loop 0: 7x53 13x53 16x53
+view  59: 1 loop(s)
+    loop 0: 64x5
+view  60: 1 loop(s)
+    loop 0: 13x24 13x22 13x20
+view  61: 1 loop(s)
+    loop 0: 8x42 8x42 14x42 17x42
+view  62: 4 loop(s)
+    loop 0: 13x37 13x38 13x37
+    loop 1: 13x37m 13x38m 13x37m
+    loop 2: 11x28
+    loop 3: 11x28
+view  63: 1 loop(s)
+    loop 0: 13x37
+view  64: 1 loop(s)
+    loop 0: 12x12 12x12 12x12 12x12 12x12
+view  65: 2 loop(s)
+    loop 0: 30x34 30x34 30x34 30x34
+    loop 1: 34x20 34x20 34x20
+view  66: 1 loop(s)
+    loop 0: 6x9 6x16 6x22
+view  67: 2 loop(s)
+    loop 0: 30x24 30x23 30x24 30x24 30x25 30x30 30x35 30x37
+    loop 1: 26x20 26x20 26x20 26x20 26x20 26x20
+view  68: 1 loop(s)
+    loop 0: 7x5
+view  69: 1 loop(s)
+    loop 0: 1x1
+view  72: 4 loop(s)
+    loop 0: 5x72 5x72 5x72 5x72 5x72 5x72 5x72 5x72 5x72 5x72 5x72
+    loop 1: 17x37
+    loop 2: 17x20 17x20 17x20 17x20 17x20
+    loop 3: 17x20
+view  73: 4 loop(s)
+    loop 0: 13x37 13x38 13x37
+    loop 1: 13x37m 13x38m 13x37m
+    loop 2: 13x38 13x38 13x38 13x38
+    loop 3: 13x38 13x38 13x38 13x38
+view  74: 2 loop(s)
+    loop 0: 15x41 15x41
+    loop 1: 15x41m 15x41m
+view  75: 2 loop(s)
+    loop 0: 16x18 16x18 16x18 16x18
+    loop 1: 16x18m 16x18m 16x18m 16x18m
+view  76: 2 loop(s)
+    loop 0: 16x18 16x18 16x18
+    loop 1: 16x18m 16x18m 16x18m
+view  77: 4 loop(s)
+    loop 0: 7x34 7x33 7x33 7x33 7x34 7x33 7x33 7x33
+    loop 1: 7x34m 7x33m 7x33m 7x33m 7x34m 7x33m 7x33m 7x33m
+    loop 2: 7x33 7x33 7x33 7x33 7x33 7x33
+    loop 3: 7x33 7x33 7x33 7x33 7x33 7x33
+view  78: 1 loop(s)
+    loop 0: 10x33 12x33 12x33 13x33
+view  79: 2 loop(s)
+    loop 0: 16x18 16x18 16x18
+    loop 1: 16x18m 16x18m 16x18m
+view  80: 1 loop(s)
+    loop 0: 41x30 41x30
+view  81: 3 loop(s)
+    loop 0: 17x21 17x21 17x21 17x21 17x21
+    loop 1: 24x21 27x21 27x21
+    loop 2: 20x21 20x21 20x21 20x21
+view  82: 1 loop(s)
+    loop 0: 9x15 9x15 9x15
+view  83: 3 loop(s)
+    loop 0: 45x22 45x22 45x22
+    loop 1: 45x22 45x22 45x22 45x22 45x22
+    loop 2: 45x25 45x25 45x25 45x25
+view  85: 1 loop(s)
+    loop 0: 41x25
+view  88: 2 loop(s)
+    loop 0: 9x30 9x30
+    loop 1: 7x30
+view  89: 2 loop(s)
+    loop 0: 36x58 36x58 36x58
+    loop 1: 29x10 29x10
+view  90: 2 loop(s)
+    loop 0: 39x20 39x20 39x20 39x20
+    loop 1: 23x31 23x31 23x31
+view  91: 1 loop(s)
+    loop 0: 8x35 12x35 12x35 12x35 12x35 12x35
+view  93: 4 loop(s)
+    loop 0: 9x38 9x38 9x38 9x38
+    loop 1: 9x38m 9x38m 9x38m 9x38m
+    loop 2: 9x38 9x38 9x38 9x38 9x38 9x38
+    loop 3: 9x38 9x38 9x38 9x38 9x38 9x38
+view  94: 3 loop(s)
+    loop 0: 24x19 15x20 20x20 19x20 15x20 14x18
+    loop 1: 1x2 11x9 13x8 19x9 10x9 15x10
+    loop 2: 1x2 11x9 13x8 19x9 10x9 15x10
+view  98: 4 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32 7x33 7x32 7x32 7x32
+    loop 1: 7x33m 7x32m 7x32m 7x32m 7x33m 7x32m 7x32m 7x32m
+    loop 2: 7x33 7x33 7x33 7x33
+    loop 3: 7x33 7x33 7x33 7x33
+view  99: 4 loop(s)
+    loop 0: 10x33 10x33 10x32 10x32 10x32 10x33
+    loop 1: 10x33m 10x33m 10x32m 10x32m 10x32m 10x33m
+    loop 2: 7x33 7x33 7x33 7x33 7x33 7x33
+    loop 3: 7x33 7x33 7x33 7x33
+view 100: 2 loop(s)
+    loop 0: 48x18 48x18 48x18
+    loop 1: 19x5 19x5 19x5
+view 101: 1 loop(s)  "Your wallet contains some wrinkled business cards, lots of notes, some credit cards (which won't work in this game), and $%v90.00 in cash."
+    loop 0: 27x38
+view 102: 1 loop(s)  "Yep. It's your breath spray."
+    loop 0: 27x38
+view 103: 1 loop(s)  "Why is this stuff in every adventure game?"
+    loop 0: 27x38
+view 104: 1 loop(s)  "Gee, a genuine BowlX!  At least the time is accurate -- it's %v119:%v116|2."
+    loop 0: 26x38
+view 105: 1 loop(s)  "This Red Delicious is not suitable for your Granny Smith, but someone else might find it appropriate."
+    loop 0: 27x38
+view 106: 1 loop(s)  "When you gaze deep into the diamond, you seem to hear the sound of wedding bells, and maybe diesel trucks."
+    loop 0: 27x38
+view 107: 1 loop(s)  "There is a strong odor of petroleum by-products coming from this glass."
+    loop 0: 27x38
+view 108: 1 loop(s)  "Operating on the principle of line-of-sight infrared trans- mission, the remote control baffles you completely.  Although it appears to do nothing, aiming it at your groin while rapidly changing channels does make you feel quite silly."
+    loop 0: 27x38
+view 109: 1 loop(s)  "A rose, is a rose, is a rose."
+    loop 0: 27x38
+view 110: 1 loop(s)  "These are more fun to use than to look at!"
+    loop 0: 27x38
+view 111: 1 loop(s)  "Ask all you want to, you're NOT gonna see that mess!"
+    loop 0: 4x8
+view 112: 1 loop(s)  "Candy makes the perfect present."
+    loop 0: 27x38
+view 113: 1 loop(s)  "Your mind reels with the possibilities!"
+    loop 0: 27x38
+view 114: 1 loop(s)  "The passcard reads:     "Lost Wages Disco  Admit One Member and Guest  Remember: every Monday is Ladies Night!""
+    loop 0: 27x38
+view 115: 1 loop(s)  "5 blades, 7 attachments, 3 screwdrivers, 2 saws, a toothpick, a tweezer, plus MORE... much, MUCH more!!"
+    loop 0: 27x38
+view 116: 1 loop(s)  "You seriously question this wine's heritage."
+    loop 0: 27x38
+view 117: 1 loop(s)  "Let's see now... Here's an article about how professional window washers secure themselves to buildings with a rope around their waist... Nah!  You flip through the pages until you discover... Mmmm, nice centerfold!!"
+    loop 0: 27x38
+view 118: 1 loop(s)  "Even though you only scored in the 28th percentile in your high school's National Mechanical Aptitude Test, you're fairly certain this is a hammer."
+    loop 0: 27x38
+view 119: 1 loop(s)  "Even though a portion of the label is missing, you can still make out the letters "nish" and "Fl.""
+    loop 0: 27x38
+view 120: 1 loop(s)  "A rope, is a rope, is a rope."
+    loop 0: 27x38
+view 130: 1 loop(s)
+    loop 0: 47x14
+view 132: 2 loop(s)
+    loop 0: 5x25 8x25 8x25 8x25 8x25 8x25 8x25 8x25 5x25
+    loop 1: 8x25 9x25 9x25 8x25
+view 133: 1 loop(s)
+    loop 0: 7x12 5x14 8x14 9x15 8x14 8x14
+view 134: 2 loop(s)
+    loop 0: 28x39 26x35 25x27 23x5 23x5
+    loop 1: 17x32
+view 135: 1 loop(s)
+    loop 0: 4x7 4x8 4x8 4x8 4x8 4x8
+view 136: 2 loop(s)
+    loop 0: 56x22 56x22
+    loop 1: 11x35 11x35
+view 138: 4 loop(s)
+    loop 0: 9x33 9x34 9x33 9x33 9x33
+    loop 1: 9x33m 9x34m 9x33m 9x33m 9x33m
+    loop 2: 9x34 9x34 9x34 9x34 9x34 9x34
+    loop 3: 9x34 9x34 9x34 9x34 9x34 9x34
+view 139: 1 loop(s)
+    loop 0: 38x14
+view 141: 4 loop(s)
+    loop 0: 18x24 18x24 18x24 18x24
+    loop 1: 12x21
+    loop 2: 5x32 8x29 7x32 5x14 8x13 9x12
+    loop 3: 9x29 9x29 9x33 9x29 9x33 9x29
+view 146: 1 loop(s)
+    loop 0: 26x41 24x41
+view 147: 3 loop(s)
+    loop 0: 20x32 20x32 20x32 20x32
+    loop 1: 56x11 56x11
+    loop 2: 45x11 45x11
+view 150: 1 loop(s)
+    loop 0: 45x11 45x11
+view 151: 1 loop(s)
+    loop 0: 36x41 28x41 24x41 36x41 28x41 24x41
+view 152: 1 loop(s)
+    loop 0: 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41
+view 153: 1 loop(s)
+    loop 0: 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41
+view 154: 1 loop(s)
+    loop 0: 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41
+view 155: 1 loop(s)
+    loop 0: 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41 16x41
+view 156: 1 loop(s)
+    loop 0: 16x41
+view 157: 1 loop(s)
+    loop 0: 16x41
+view 158: 1 loop(s)
+    loop 0: 7x32 8x32 8x32 7x32 7x32 7x32 7x32 7x32 7x32 7x32 7x32 7x32 7x32
+view 159: 2 loop(s)
+    loop 0: 26x35 26x34 26x35 26x34 26x35 26x34 26x35 26x34
+    loop 1: 26x35m 26x34m 26x35m 26x34m 26x35m 26x34m 26x35m 26x34m
+view 162: 1 loop(s)
+    loop 0: 3x4 3x4 3x4
+view 163: 1 loop(s)
+    loop 0: 15x31 15x31 15x31 15x31 15x32 15x31 15x31 15x31 15x31 15x31
+view 164: 1 loop(s)
+    loop 0: 6x21 6x21
+view 165: 4 loop(s)
+    loop 0: 13x37
+    loop 1: 13x10
+    loop 2: 13x28
+    loop 3: 13x37 13x37 13x37 13x37 13x37
+view 166: 3 loop(s)
+    loop 0: 7x21
+    loop 1: 15x24 15x27 15x27
+    loop 2: 7x33 7x32 7x33 7x32
+view 167: 2 loop(s)
+    loop 0: 25x50 25x50 25x50
+    loop 1: 22x18 22x18 22x18
+view 168: 1 loop(s)
+    loop 0: 7x50 7x50 7x50 7x50
+view 169: 1 loop(s)
+    loop 0: 7x54 7x54
+view 170: 3 loop(s)
+    loop 0: 21x35 21x35
+    loop 1: 66x11
+    loop 2: 27x39 27x40 27x40 4x8
+view 171: 2 loop(s)
+    loop 0: 5x30
+    loop 1: 5x5 5x5 5x5 5x5 5x5 5x5
+view 172: 2 loop(s)
+    loop 0: 5x34 5x34 5x34 5x34 5x34 5x34 5x34
+    loop 1: 5x34 5x34 5x34 5x34
+view 174: 1 loop(s)
+    loop 0: 7x7 7x7 7x7 7x7 7x7 7x7 7x7 7x7 7x7
+view 175: 1 loop(s)
+    loop 0: 7x49 7x49 7x49
+view 176: 4 loop(s)
+    loop 0: 5x12
+    loop 1: 16x46 10x46 10x46
+    loop 2: 9x30 9x30
+    loop 3: 11x9
+view 177: 2 loop(s)
+    loop 0: 40x17 40x17 40x17 40x17
+    loop 1: 40x17m 40x17m 40x17m 40x17m
+view 178: 4 loop(s)
+    loop 0: 11x5 17x30 20x32 21x32 21x32
+    loop 1: 11x5 17x30 20x32 21x32 21x32 16x21 16x21 16x21
+    loop 2: 11x5 17x30 20x32 21x32 21x32
+    loop 3: 11x5 17x30 20x32 21x32 21x32 21x32 21x32 21x32
+view 179: 1 loop(s)
+    loop 0: 7x44 7x44 7x44 4x8
+view 180: 2 loop(s)
+    loop 0: 31x16 31x16 31x16
+    loop 1: 31x10 31x10 31x10
+view 181: 1 loop(s)
+    loop 0: 9x13 9x13 9x13 9x18 9x19 9x19 7x23 9x23 12x23 11x23 7x23
+view 182: 3 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32
+    loop 1: 9x30 11x30 11x30 11x30 11x30 11x30 11x30 11x30 11x30 11x30 11x30
+    loop 2: 30x27
+view 183: 1 loop(s)
+    loop 0: 32x16 32x16 32x16
+view 184: 1 loop(s)
+    loop 0: 21x13 21x13 21x13 21x13
+view 185: 1 loop(s)
+    loop 0: 34x29 34x29 34x29 34x29 34x29 34x29 34x29 34x29
+view 186: 4 loop(s)
+    loop 0: 24x23 42x23 42x23
+    loop 1: 14x16 14x38
+    loop 2: 4x67 4x106
+    loop 3: 21x30 21x30
+view 187: 5 loop(s)
+    loop 0: 7x33 7x32 7x32 7x32 7x33 7x32 7x32 7x32
+    loop 1: 7x33m 7x32m 7x32m 7x32m 7x33m 7x32m 7x32m 7x32m
+    loop 2: 11x34 11x32 11x32 11x32
+    loop 3: 10x37 10x37 10x37 10x37 10x37
+    loop 4: 7x33 7x33 7x33
+view 188: 4 loop(s)
+    loop 0: 25x33
+    loop 1: 5x17 5x17 5x17
+    loop 2: 7x33 7x33 7x33 7x33 7x33 7x33 7x33 7x33
+    loop 3: 9x31 9x31 9x31 9x31 9x31 9x31 9x31 9x31 9x31 9x31 9x31 9x31
+view 189: 1 loop(s)
+    loop 0: 45x15
+view 190: 4 loop(s)
+    loop 0: 9x26 9x26 9x26 9x26 9x26 9x26
+    loop 1: 9x26m 9x26m 9x26m 9x26m 9x26m 9x26m
+    loop 2: 9x26 9x26 9x26 9x26 9x26 9x26
+    loop 3: 9x26 9x26 9x26 9x26

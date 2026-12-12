@@ -1,0 +1,166 @@
+// Logic 9 (VOL.0 @ 0x026EF, 794 bytes) - decompiled by agi_logic.py
+    if (isset(new_room)) {
+        load.view(4);
+        load.view(1);
+        load.view(12);
+        load.view(73);
+        load.view(74);
+        load.sound(26);
+        load.pic(room_no);
+        draw.pic(room_no);
+        discard.pic(room_no);
+        animate.obj(o1);
+        ignore.objs(o1);
+        set.view(o1, 73);
+        set.loop(o1, 1);
+        set.cel(o1, 1);
+        position(o1, 124, 131);
+        draw(o1);
+        step.size(o1, v85);
+        set(f75);
+        set(f200);
+        if ((v78 == 4 || v78 == 2)) {
+            if (v39 < 158) {
+                v39 = 158;
+            }
+        }
+        if ((v78 == 1 || v78 == 3)) {
+            v38 = 77;
+            v39 = 167;
+        }
+        position.v(ego, v38, v39);
+        draw(ego);
+        show.pic();
+        sound(26, f52);
+        return;
+    }
+    if (isset(input_received)) {
+        set(input_parsed);
+        if (v65 > 5) {
+            print("Since you're dead, why are you talking?? Just hang on for the ride.");
+        } else {
+            print("It appears he wants something -- YOU! Get out of here!");
+        }
+    }
+    if (isset(f75)) {
+        reset(f75);
+        v65++;
+        if (v65 == 1) {
+            move.obj(o1, 112, 131, 2, f75);
+        }
+        if (v65 == 2) {
+            follow.ego(o1, 8, f75);
+        }
+        if (v65 == 3) {
+            set(f48);
+            stop.motion(ego);
+            set(f85);
+            set.view(o1, 74);
+            get.posn(o1, v32, v33);
+            if (v32 < v38) {
+                set.loop(o1, 1);
+                if (v38 > 12) {
+                    v32 = v38;
+                    v32 -= 13;
+                } else {
+                    v32 = 0;
+                }
+            } else {
+                set.loop(o1, 0);
+                if (v38 < 140) {
+                    v32 = v38;
+                    v32 += 5;
+                } else {
+                    v32 = 145;
+                }
+            }
+            v33 = v39;
+            set.cel(o1, 0);
+            reposition.to.v(o1, v32, v33);
+            v66 = 7;
+        }
+        if (v65 == 4) {
+            erase(o1);
+            reset(f200);
+            set(f34);
+            set.view(ego, 12);
+            if (v38 > 5) {
+                v38 -= 5;
+            } else {
+                v38 = 0;
+            }
+            if (v39 < 162) {
+                v39 += 5;
+            } else {
+                v39 = 167;
+            }
+            reposition.to.v(ego, v38, v39);
+            v67 = 5;
+        }
+        if (v65 == 5) {
+            set.view(o1, 73);
+            draw(o1);
+            wander(o1);
+            set(f201);
+            v67 = 3;
+        }
+        if (v65 == 6) {
+            set.view(ego, 1);
+            v30 = 3;
+            cycle.time(ego, v85);
+            end.of.loop(ego, f75);
+        }
+        if (v65 == 6) {
+            print("Larry, when are you gonna learn to stay out of those dark alleys!!");
+            v67 = 3;
+        }
+        if (v65 == 7) {
+            reset(f34);
+            set.view(ego, 4);
+            v30 = 27;
+            set.cel(ego, 0);
+            if (v38 > 2) {
+                v38 -= 3;
+            }
+            if (v39 < 160) {
+                v39 += 7;
+            }
+            reposition.to.v(ego, v38, v39);
+            v67 = 5;
+        }
+        if (v65 == 8) {
+            print("\"Hey guys!! He's screwed up again! Dump this one down the tubes, and get him another body!\"");
+            set(f34);
+            cycle.time(ego, v86);
+            end.of.loop(ego, f75);
+        }
+        if (v65 == 9) {
+            reset(f48);
+            v76 = 8;
+        }
+    }
+    if (isset(f52) && isset(f200)) {
+        sound(26, f52);
+    }
+    if (isset(f201) && object_edge_code > 0 && object_touching_edge == 1) {
+        reset(f201);
+        erase(o1);
+        stop.sound();
+    }
+    if (v78 == 2 && ego_edge_code == 4) {
+        v76 = prev_room_no;
+    }
+    if (v78 == 4 && ego_edge_code == 2) {
+        v76 = prev_room_no;
+    }
+    if (ego_edge_code == 3 && (v78 == 1 || v78 == 3)) {
+        v76 = prev_room_no;
+    }
+    return;
+
+// Messages
+#message 1 "Larry, when are you gonna learn to stay out of those dark alleys!!"
+#message 2 ""
+#message 3 "\"Hey guys!! He's screwed up again! Dump this one down the tubes, and get him another body!\""
+#message 4 "Since you're dead, why are you talking?? Just hang on for the ride."
+#message 5 "It appears he wants something -- YOU! Get out of here!"

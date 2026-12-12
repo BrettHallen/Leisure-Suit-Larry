@@ -1,0 +1,41 @@
+// Logic 50 (VOL.0 @ 0x03AE1, 105 bytes) - decompiled by agi_logic.py
+    if (monitor_type != 2) {
+        clear.lines(22, 22, 0);
+        clear.lines(24, 24, 0);
+    }
+    if (isset(f38)) {
+        prevent.input();
+    }
+    animate.obj(ego);
+    step.size(ego, v61);
+    step.time(ego, v60);
+    cycle.time(ego, v59);
+    get.posn(ego, v38, v39);
+    observe.blocks(ego);
+    observe.objs(ego);
+    observe.horizon(ego);
+    v31 = 0;
+    v63 = 0;
+    v62 = 0;
+    v76 = 0;
+    v65 = 0;
+    v66 = 0;
+    v67 = 0;
+    reset(f46);
+    reset(f47);
+    reset(f41);
+    reset(f75);
+    reset(f52);
+    reset(f53);
+    reset(script_buffer_blocked);
+    v52 = 255;
+Label1:
+    reset.v(v52);
+    *v52 = 0;
+    v52--;
+    if (v52 > 199) {
+        goto Label1;
+    }
+    return;
+
+// Messages

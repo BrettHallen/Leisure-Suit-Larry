@@ -1,0 +1,248 @@
+// Logic 44 (VOL.2 @ 0x1DFD0, 1768 bytes) - decompiled by agi_logic.py
+    if (isset(new_room)) {
+        load.pic(room_no);
+        draw.pic(room_no);
+        discard.pic(room_no);
+        load.view(179);
+        animate.obj(o1);
+        ignore.blocks(o1);
+        ignore.objs(o1);
+        set.view(o1, 179);
+        set.cel(o1, 0);
+        set.priority(o1, 10);
+        position(o1, 130, 129);
+        v52 = 3;
+        cycle.time(o1, v52);
+        draw(o1);
+        stop.update(o1);
+        if (v30 == 22) {
+            prevent.input();
+            set(f48);
+            set(f85);
+            load.view(184);
+            load.sound(15);
+            animate.obj(o3);
+            ignore.horizon(o3);
+            ignore.blocks(o3);
+            ignore.objs(o3);
+            set.view(o3, 184);
+            position(o3, 55, 95);
+            draw(o3);
+            move.obj(o3, 27, 123, 2, f204);
+            set(f209);
+            set(f206);
+        }
+        if (v30 == 23) {
+            set(f85);
+            v65 = 250;
+            set(f75);
+            load.view(182);
+            load.view(8);
+            animate.obj(o2);
+            set.view(o2, 8);
+            position(o2, 0, 125);
+            draw(o2);
+        }
+        if (prev_room_no == 43) {
+            v38 = 8;
+            v39 = 125;
+        } else {
+            if (prev_room_no == 45) {
+                v38 = 98;
+                v39 = 100;
+            } else {
+                v38 = 138;
+                v39 = 127;
+                set.loop(ego, 1);
+                stop.update(ego);
+                start.motion(ego);
+                v65 = 0;
+                set(f75);
+            }
+        }
+        position.v(ego, v38, v39);
+        draw(ego);
+        show.pic();
+        if (v30 == 22) {
+            v65 = 150;
+            move.obj(ego, 60, 100, 1, f75);
+        }
+        return;
+    }
+    if (isset(f203)) {
+        ignore.blocks(ego);
+    } else {
+        observe.blocks(ego);
+    }
+    reset(f200);
+    if (posn(ego, 120, 113, 135, 143)) {
+        set(f200);
+    }
+    reset(f202);
+    if (posn(ego, 123, 119, 138, 131)) {
+        set(f202);
+    }
+    reset(f201);
+    if (posn(ego, 139, 119, 155, 131)) {
+        set(f201);
+    }
+    if (isset(f203) && !isset(f201) && !isset(f202)) {
+        set(f75);
+    }
+    if (isset(f203) && isset(f201)) {
+        v65 = 100;
+        set(f75);
+    }
+    if (!isset(input_received)) {
+    } else {
+        if ((said("examine") || said("examine", "penthouse") || said("examine", "area"))) {
+            print("This is the living room of the hotel's penthouse suite. Obviously, the hotel spared no expense here. There's a fireplace on the wall to the south. No one is here, but you hear a gurgling noise coming from somewhere.");
+        }
+        if ((said("examine", "elevator") || said("examine", "door") || said("examine", "button") || said("examine", "brick"))) {
+            print("There is a button on either side of the elevator.");
+        }
+        if (said("examine", "fireplace")) {
+            print("You wonder how they can make those gas logs look so real!");
+        }
+        if ((said("examine", "curb") || said("examine", "bear"))) {
+            print("The bear looks back at you with a glassy-eyed stare, possibly because his eyes are made of glass!");
+        }
+        if ((said("increase", "bear") || said("move", "bear") || said("move", "bear") || said("examine", "below", "bear"))) {
+            print("You find nothing but dust.");
+        }
+        if (said("examine", "art")) {
+            print("It's another one of those boring works of modern art; this one is signed \"Mark Crowe.\"");
+        }
+        if (said("examine", "back", "art")) {
+            print("You can't. It's screwed to the wall.");
+        }
+        if (said("examine", "bench")) {
+            print("Yep. It's a sofa!");
+        }
+        if ((said("rest") || said("rest", "down") || said("use", "bench"))) {
+            print("Instead of sitting, you should investigate that gurgling sound you hear.");
+        }
+        if ((said("lie", "down") || said("sleep"))) {
+            print("Tired already?");
+        }
+        if (said("hear", "rol")) {
+            print("There's a sound coming from outside.");
+        }
+        if (said("increase", "door")) {
+            print("The door to the terrace is already open.");
+        }
+        if ((said("examine", "out") || said("examine", "garden") || said("examine", "glass") || said("examine", "out", "glass"))) {
+            print("From this height, the view of the city is spectacular.");
+        }
+        if ((said("increase", "elevator") || said("move", "button"))) {
+            if (!isset(f200)) {
+                set(f54);
+            } else {
+                if (isset(f203)) {
+                    print("The elevator doors are already open. Just walk inside.");
+                } else {
+                    set(f67);
+                    v65 = 0;
+                    set(f75);
+                }
+            }
+        }
+    }
+    if (isset(f75)) {
+        reset(f75);
+        v65++;
+        if (v65 == 1) {
+            start.update(o1);
+            end.of.loop(o1, f75);
+        }
+        if (v65 == 2) {
+            stop.update(o1);
+            set(f203);
+        }
+        if (v65 == 3) {
+            reset(f203);
+            start.update(o1);
+            reverse.loop(o1, f75);
+        }
+        if (v65 == 4) {
+            v65 = 0;
+        }
+        if (v65 == 101) {
+            reset(f203);
+            stop.update(ego);
+            start.update(o1);
+            reverse.loop(o1, f75);
+        }
+        if (v65 == 102) {
+            v76 = 42;
+        }
+        if (v65 == 151) {
+            move.obj(ego, 40, 120, 1, f75);
+        }
+        if (v65 == 152) {
+            move.obj(ego, 1, 120, 1, f75);
+        }
+        if (v65 == 153) {
+            reset(f48);
+            v76 = 43;
+        }
+        if (v65 == 251) {
+            move.obj(ego, 35, 125, 1, f75);
+        }
+        if (v65 == 252) {
+            move.obj(ego, 60, 103, 1, f75);
+        }
+        if (v65 == 253) {
+            move.obj(ego, 114, 103, 1, f75);
+        }
+        if (v65 == 254) {
+        }
+        if (v65 <= 0) {
+            stop.update(o1);
+        }
+    }
+    if (v65 > 250) {
+        distance(ego, o2, v52);
+        if (v52 > 10) {
+            follow.ego(o2, 2, f40);
+        }
+    }
+    if (isset(f204)) {
+        reset(f204);
+        v200++;
+        if (v200 == 1) {
+            move.obj(o3, 0, 123, 2, f204);
+        }
+        if (v200 == 2) {
+            move.obj(o3, 0, 97, 2, f204);
+        }
+        if (v200 == 3) {
+            erase(o3);
+        }
+    }
+    if (isset(f206) && isset(f209)) {
+        sound(15, f206);
+    }
+    if (ego_edge_code == 4) {
+        v76 = 43;
+    }
+    if (posn(ego, 113, 93, 114, 106)) {
+        v76 = 45;
+    }
+    return;
+
+// Messages
+#message 1 "This is the living room of the hotel's penthouse suite. Obviously, the hotel spared no expense here. There's a fireplace on the wall to the south. No one is here, but you hear a gurgling noise coming from somewhere."
+#message 2 "You wonder how they can make those gas logs look so real!"
+#message 3 "There is a button on either side of the elevator."
+#message 4 "The bear looks back at you with a glassy-eyed stare, possibly because his eyes are made of glass!"
+#message 5 "It's another one of those boring works of modern art; this one is signed \"Mark Crowe.\""
+#message 6 "Yep. It's a sofa!"
+#message 7 "From this height, the view of the city is spectacular."
+#message 8 "The elevator doors are already open. Just walk inside."
+#message 9 "Instead of sitting, you should investigate that gurgling sound you hear."
+#message 10 "There's a sound coming from outside."
+#message 11 "The door to the terrace is already open."
+#message 12 "You find nothing but dust."
+#message 13 "Tired already?"
+#message 14 "You can't. It's screwed to the wall."

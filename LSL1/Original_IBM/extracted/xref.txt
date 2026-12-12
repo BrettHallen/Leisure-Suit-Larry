@@ -1,0 +1,898 @@
+== Logic 0  (10964 bytes, 178 messages, 275 said() tests)
+   exits (v76)          0
+   goes to rooms        1 6 11 20
+   goes to room in var  51 76
+   calls logics         50 51 52 54 55
+   loads logics         52 53
+   views                5
+   sounds               25
+   score changes        addn 1 addn 1  (adds 2)
+   takes items          Wallet, Breath Spray, Apple, Diamond Ring, Glass of Whiskey, Remote Control, Rose, Used Prophylactic, Box of Candy, Disco Pass, Pocket Knife, Bottle of Wine, "Jugs" Magazine, Hammer, Bottle of Pills, Rope
+   tests items          Breath Spray, Apple, Diamond Ring, Glass of Whiskey, Remote Control, Rose, Prophylactic, Used Prophylactic, Box of Candy, Disco Pass, Pocket Knife, Bottle of Wine, "Jugs" Magazine, Hammer, Bottle of Pills, Rope
+   phrases              pause; restart; restart game; begin above; restore game; restore; done; status; all; save; save game; slow; normal; fast; fastest; thank you rol; bye rol; anyword bye rol; hello rol; laugh; lie rol; rest rol; examine bucks; count bucks; add billfold rol; add about billfold rol; use billfold rol; increase billfold; look in billfold; examine billfold; add billfold anyword; add billfold; add anyword billfold; add breath spray rol; examine breath spray rol; add breath spray anyword; add breath spray; add anyword breath spray; breath spray breath spray; breath spray breath spray lips; breath spray lips; breath spray breath; use breath spray; add fuzz rol; use fuzz rol; examine fuzz; add fuzz anyword; add fuzz; add anyword fuzz; add bracelet rol; use bracelet rol; examine bracelet; add bracelet; add bracelet anyword; add bracelet; add anyword bracelet; add apple rol; use apple rol; catch bite apple rol; bite apple rol; examine apple; add apple anyword; add apple; add anyword apple; add diamond ring rol; use diamond ring rol; add diamond ring i'm; add diamond ring on i'm; add diamond ring finger; add diamond ring on finger; put on diamond ring rol; examine diamond ring; add diamond ring anyword; add diamond ring; add anyword diamond ring; add shot rol; use shot rol; bite shot; examine shot; add shot anyword; add shot; add anyword shot; add control rol; use control rol; move button control rol; move button on control rol; move control rol; examine control; add control anyword; add control; add anyword control; add flower rol; use flower rol; smell flower rol; examine flower; add flower anyword; add flower; add anyword flower; add condom rol; use condom rol; use old condom rol; put on old condom rol; put on condom rol; drain condom rol; drain old condom rol; catch old condom off rol; catch condom off rol; examine old condom; examine condom; add old condom anyword; add old condom; add anyword old condom; add condom anyword; add condom; add anyword condom; add box of candy rol; use box of candy rol; use anyword box of candy rol; bite anyword box of candy rol; bite box of candy rol; examine box of candy; add box of candy anyword; add box of candy; add anyword box of candy; add card rol; use card rol; examine disco card; examine card; add card anyword; add card; add anyword card; add knife rol; use knife rol; examine knife; add knife anyword; add knife; add anyword knife; add champagne rol; bite champagne; use champagne; examine champagne; add champagne anyword; add champagne; add anyword champagne; add centerfold rol; use centerfold; increase centerfold; examine centerfold; add centerfold anyword; add centerfold; add anyword centerfold; add hammer rol; use hammer; throw hammer rol; beat anyword use hammer; use hammer beat anyword; examine hammer; add hammer anyword; add hammer; add anyword hammer; attach rope hammer; attach hammer rope; add aphrodisiac rol; use aphrodisiac; catch aphrodisiac; increase aphrodisiac; bite aphrodisiac; examine aphrodisiac; add aphrodisiac anyword; add aphrodisiac; add anyword aphrodisiac; add rope rol; throw rope rol; use rope rol; attach rope rol; attach anyword rope; examine rope; add rope anyword; add rope; add anyword rope; anyword credit card; anyword credit card billfold; anyword credit card from billfold; examine note; examine note billfold; anyword business card; anyword business card billfold; anyword business card from billfold; anyword note; anyword note billfold; anyword note from billfold; bull shit rol; anyword bull shit rol; copulate rol; anyword copulate rol; anyword anyword copulate rol; anyword anyword anyword copulate rol; jack off rol; aim clit rol; caress clit rol; embrace clit rol; bite clit rol; examine clit rol; examine leisure suit; look in leisure suit; find leisure suit; examine bouncer; examine blond; examine brick; examine building; examine curb; examine down; examine door; examine sky; examine ceiling; examine rol; jump; ask; ask rol; holler; climb brick; climb building; smell anyword rol; catch anyword rol; board anyword rol; use anyword rol; catch anyword rol; bite blond rol; bite anyword rol; embrace anyword rol; laugh anyword rol; fight anyword rol; beat anyword rol; look in bouncer rol; look in person rol; look in blond rol; look in bra rol; find bra rol; find bouncer rol; find person rol; find blond rol; find rol; add anyword rol; unbolt door rol; use key rol; bang door; bang on door; help bouncer rol; help blond rol; help person rol; help rol; clit rol; crap rol; leak rol; copulate rol; cut one rol; asshole rol; boob rol; ass rol; cunnilingus rol; blow job rol; anyword clit rol; anyword crap rol; anyword leak rol; anyword copulate rol; anyword cut one rol; anyword asshole rol; anyword boob rol; anyword ass rol; anyword cunnilingus rol; anyword blow job rol; anyword blond; anyword anyword blond; anyword blond anyword; sierra rol
+
+== Logic 1  (553 bytes, 2 messages, 0 said() tests)
+   goes to rooms        1
+   pictures             2 3 4
+   views                38 39 40 41 42 43 44
+   sounds               21
+
+== Logic 2  (7670 bytes, 62 messages, 0 said() tests)
+   sounds               2
+
+== Logic 3  (8252 bytes, 62 messages, 0 said() tests)
+   sounds               2
+
+== Logic 4  (7368 bytes, 62 messages, 0 said() tests)
+   sounds               2
+
+== Logic 6  (1277 bytes, 18 messages, 0 said() tests)
+   goes to rooms        11
+   pictures             1
+   views                42
+   sounds               2
+
+== Logic 8  (1272 bytes, 5 messages, 0 said() tests)
+   views                0 185 186 187 188 189 190
+
+== Logic 9  (794 bytes, 5 messages, 0 said() tests)
+   exits (v76)          8
+   views                1 4 12 73 74
+   sounds               26
+
+== Logic 10  (3668 bytes, 28 messages, 52 said() tests)
+   goes to rooms        8
+   views                81 82 83
+   score changes        addn 1  (adds 1)
+   tests items          Bottle of Wine
+   phrases              ask rol; catch i'm action; catch i'm find action; find action city; find action; disco; board disco; catch i'm disco; casino; casino casino; board casino; board casino casino; catch i'm casino; catch i'm casino casino; bar; board bar; catch i'm bar; chapel; board chapel; catch i'm chapel; building; board building; catch i'm building; board rol; done rol; increase door rol; board; catch i'm home; board home; home; examine counter; examine cab; look in cab; examine area; examine bench; examine curb; examine; examine ceiling; examine out glass; examine glass; examine bouncer; add bucks bouncer; add bouncer bucks; add bucks; buy bouncer bucks; buy; buy bucks bouncer; buy bucks; buy bouncer; add tip rol; add bouncer tip rol; tip rol
+
+== Logic 11  (1958 bytes, 18 messages, 17 said() tests)
+   exits (v76)          8 9 12 15
+   goes to rooms        19
+   calls logics         57
+   loads logics         57
+   views                0 1 4 21 50 52 77
+   sounds               21 29
+   phrases              examine; examine building; examine area; examine bar; examine doormat; increase doormat; examine below doormat; examine bouncer; ask bouncer; increase door; examine door; examine bar; examine building; examine glass; look in glass; break glass; beat glass
+
+== Logic 12  (6273 bytes, 55 messages, 170 said() tests)
+   exits (v76)          8 11 17
+   views                4 6 10 20 27 28 72
+   sounds               1
+   score changes        addn 3 addn 8  (adds 11)
+   gives items          Hammer, Bottle of Pills, Rope
+   tests items          Hammer, Bottle of Pills, Rope
+   phrases              examine; examine area; examine alley; examine ladder; examine balcony; find bin; examine bin; look in bin; brush off bra; brush bra; brush i'm off; board bin; jump bin; jump about bin; climb bin; climb about bin; climb out bin; jump out bin; climb out; catch out; board out; board; board bin; find bin; look in bin; examine bin; catch hammer; examine brick; climb up; climb balcony; climb up balcony; move down ladder balcony; move ladder balcony; move down ladder; move ladder; climb ladder; get up on ladder; catch ladder; decrease ladder; jump ladder; jump up ladder; jump on ladder; jump; jump up; close glass; decrease glass; examine glass; look in glass; examine west glass; look in west glass; examine east glass; look in east glass; attach rope bureau; attach rope i'm; attach rope balcony; catch aphrodisiac; catch bottle; catch bottle aphrodisiac; carry above glass; carry above balcony catch aphrodisiac; carry about aphrodisiac; carry above balcony about aphrodisiac; carry above balcony; carry glass; jump glass; get up balcony; get up on balcony; carry above balcony; carry above; carry out; climb on balcony; climb above; climb above balcony catch aphrodisiac; climb balcony catch aphrodisiac; climb above balcony aphrodisiac; climb balcony aphrodisiac; climb above balcony; climb balcony; break glass hammer; use hammer break glass; break glass; break glass use hammer; beat glass hammer; use hammer beat glass; beat glass; beat glass use hammer; use hammer; unbolt glass; increase glass; beat glass; beat glass use fingers; use fingers beat glass; break glass; board balcony; board back on balcony; board on balcony; board back; board back balcony; catch on balcony; catch back balcony; catch back on balcony; move on rope; move rope; catch balcony; climb back; climb back balcony; climb back on balcony; climb on balcony; climb balcony; add balcony; add balcony; done hanging rope; examine down; cut rope rol; use knife rol; catch rope rol; let go rope rol; examine balcony; board glass; climb glass; board back; board area; board glass; climb down; decrease ladder; board ladder; board down ladder; climb down ladder; climb ladder; examine down; jump; jump off; jump down; jump bin; get up on balcony; jump off balcony; climb down balcony; examine aphrodisiac; catch ladder; drain ladder; throw rope rol; climb down rope rol; climb rope rol; attach rope; use rope; examine above fence; examine fence; climb fence; jump fence; jump above fence; climb above fence; close cap rol; climb on bin rol; climb bin rol; climb on top bin rol; decrease cap rol; decrease bin rol; get up on bin; move cap rol; close bin rol; examine back bin; move bin rol; attach rope anyword; cut glass use diamond ring; use diamond ring cut glass; carry rope rol; carry ladder rol; beat fence rol; beat ladder rol; beat brick rol
+
+== Logic 13  (3685 bytes, 41 messages, 74 said() tests)
+   exits (v76)          14
+   views                3 15 58 59 60 69
+   sounds               12 14
+   score changes        addn 1 addn 2 addn 3  (adds 6)
+   gives items          Diamond Ring
+   tests items          Diamond Ring, "Jugs" Magazine
+   phrases              examine; examine area; smell rol; catch up; board; done crap; catch newspaper; use newspaper; catch bathroom newspaper; use bathroom newspaper; dry; dry ass; get up up; get up; catch newspaper; examine newspaper; examine centerfold rol; dry fingers on bra; catch crap; rest bathroom; rest bench; rest on bathroom; rest on bench; board bathroom; use bathroom; rest; crap; look in bathroom; examine bathroom; examine bathroom newspaper; catch bathroom newspaper; use bathroom newspaper; bite liquid rol; catch bite rol; move on liquid; move liquid on basin; move on basin; move on liquid basin; brush fingers rol; brush face rol; leak rol; board bathroom rol; catch leak rol; throw up; bang anyword door; bang door anyword; bang door; bang; increase door; examine brick; look in basin; examine basin; brush basin; brush out basin; examine mirror; look in mirror; examine back mirror; increase mirror; move mirror; increase cabinet; increase bathroom rol; look in bathroom tank; catch diamond ring; catch diamond ring from basin; catch diamond ring basin; flush bathroom; flush; anyword bathroom rol; dry rol; aim rol; dry face rol; dry fingers rol; dry about face rol; dry about fingers rol
+
+== Logic 14  (2477 bytes, 25 messages, 40 said() tests)
+   exits (v76)          13 15
+   views                47 57
+   sounds               27
+   score changes        addn 1 addn 2  (adds 3)
+   gives items          Remote Control, Rose
+   takes items          Glass of Whiskey
+   tests items          Glass of Whiskey, Remote Control, Rose
+   phrases              examine; examine area; examine brick rol; caress brick; catch brick; examine bouncer; buy bouncer bite; buy bite about bouncer; increase door; ask bouncer; ask bouncer rol; add bucks; use bucks; add bouncer bucks; add bucks bouncer; add shot; add bouncer bite; add bite bouncer; add bite; use shot; add bouncer shot; add shot bouncer; examine above desk; examine desk; examine flower; catch flower; add anyword bouncer; add bouncer rol; help anyword bouncer rol; help bouncer rol; aim bouncer rol; wake bouncer rol; beat bouncer rol; look in bouncer rol; look in bra rol; rob bouncer rol; rob bucks rol; catch billfold rol; find bra rol; find bouncer rol
+
+== Logic 15  (7606 bytes, 83 messages, 126 said() tests)
+   exits (v76)          11 14 16
+   views                49 51 52 53 54 55 56
+   sounds               21
+   score changes        addn 1  (adds 1)
+   gives items          Glass of Whiskey
+   takes items          Glass of Whiskey
+   tests items          Glass of Whiskey, Hammer
+   phrases              al sent me; al sent me; ask anyword password; ask password; unbolt door; increase door; examine hole rol; look in hole rol; examine door; look in door; examine glass rol; look in glass rol; break down door; break door rol; beat door; bang rol; unbolt door rol; use key rol; examine; examine area; examine bar; tip bartender; add bartender bucks; add bucks bartender; add tip bartender; examine bartender; buy bartender bite; buy drinks; add bartender bucks; add bucks bartender; buy bartender; bribe bartender; examine moose; examine blond; examine bouncer; examine customers; examine ceiling fan; examine art; aim blond; aim blond ankle; aim ankle; examine ankle; caress ankle; caress blond ankle; caress blond; catch blond; ask blond dance; dance use blond; buy blond bite; embrace blond; ask blond; hear bouncer; ask bouncer; examine juke; look in juke; play juke; use juke; play music; add anyword bucks juke; add bucks juke; add bucks juke; use hammer door; increase door use hammer; beat door use hammer; use hammer increase door; use hammer door; use hammer on door; hammer on door; buy bite; buy bite bouncer; buy bouncer bite; buy bite; bite; ask bartender; champagne; add i'm champagne; catch champagne; buy champagne; beer; add i'm beer; catch beer; buy beer; booze; add i'm booze; catch booze; champagne; add i'm champagne; catch champagne; buy champagne; buy booze; burn beer; add i'm burn beer; catch burn beer; buy burn beer; shot; add i'm shot; catch shot; buy shot; bite shot; rest; rest down; rest bar; copulate bench; copulate bar bench; catch on bench; rest on bench; rest on bar bench; rest down on bench; rest down on bar bench; rest bar bench; rest bench; board bench; board bar bench; catch off bench; catch off bar bench; catch up; catch off; catch down; get up up; get up; embrace off rol; bull shit rol; bull shit rol; board copulate rol; close up rol; catch lost rol
+
+== Logic 16  (5037 bytes, 57 messages, 106 said() tests)
+   exits (v76)          15 17
+   views                61 62 63 64
+   score changes        addn 3 addn 8  (adds 11)
+   tests items          Remote Control, Rope
+   phrases              examine; examine area; examine box; increase box; look in box; catch box; move box; climb box; climb on box; use box; examine door; examine stair rol; examine up rol; examine bouncer; aim control bouncer; use control on bouncer; examine television; buy rol; buy blond; buy ass; buy copulate; buy clit; add one bucks; add one bucks bouncer; add bouncer one bucks; add bouncer bucks; add bucks bouncer; add bucks; bang anyword door; bang door anyword; bang door; bang; increase door; move on television; move television on; television on; move off television; move television off; television off; use control; use control off; use control on; use control move television on; use control move television off; use control rol; move button control rol; move button on control rol; move control rol; move control on; move control off; move control television on; move control television off; move control move television on; move control move television off; move control move on television; move control move off television; move on television use control; move off television use control; move television on use control; move television off use control; attach bouncer use rope; attach up bouncer; ask bouncer; bargain rol; ask hello; beat up bouncer rol; beat bouncer rol; use hammer rol; attach bouncer; attach up bouncer; attach up bouncer use rope; use rope attach up bouncer; use rope attach bouncer; attach up bouncer rope; attach bouncer rope; fight bouncer rol; move; move out way; move away; catch away; move bouncer; add bouncer control rol; add control bouncer rol; move channel; use control move channel; move television channel; move channel television; move television channel use control; move channel television use control; move channel use control; move television channel control; move channel control; use control move television channel; alter channel; use control alter channel; alter television channel; alter channel television; alter television channel use control; alter channel television use control; alter channel use control; alter television channel control; alter channel control; use control alter television channel; examine brick; examine burn; examine clit
+
+== Logic 17  (5001 bytes, 46 messages, 117 said() tests)
+   exits (v76)          12 16
+   pictures             18
+   views                2 16 26 65 66 67 68
+   score changes        addn 11 addn 2 addn 10  (adds 23)
+   gives items          Used Prophylactic, Box of Candy
+   takes items          Prophylactic
+   tests items          Prophylactic, Box of Candy, Hammer, Rope
+   phrases              examine; examine brick; examine area; examine glass; examine out glass; examine radiator rol; move on radiator; use hammer on radiator; beat radiator use hammer; beat radiator hammer; hammer radiator; ask blond; ask clit; embrace blond; anyword boob; anyword ass; anyword asshole; asshole anyword; cunnilingus rol; examine burn; examine below rol; examine desk; move desk; examine box of candy; examine box box of candy; examine box; catch box of candy; catch box box of candy; catch box; catch piece box of candy; catch piece box of candy from box; catch piece box of candy box; catch box; catch box of candy desk; use box of candy rol; increase box rol; increase box of candy rol; use anyword box of candy rol; bite anyword box of candy rol; bite box of candy rol; examine blond; examine clit; examine bed; examine below pillow; increase pillow; catch pillow; attach rope rol; smell rol; bite clit; bite blond; blow i'm; add head; increase glass; increase glass; close glass; decrease glass; board glass; board back; jump out glass; jump out; climb out glass; board area; climb glass; climb out; climb out on balcony; climb out balcony; climb on balcony; climb balcony; board out on balcony; board out balcony; board on balcony; board balcony; board out glass; board glass; catch naked; add bra; catch bra off; drain bra; naked; naked naked; drain bra climb bed; catch dress; put on bra; put on bra; add bra on; put on bra; dress; dress bra; catch bra; put on bra; put on bra from clothes line; put on bra off clothes line; catch bra from clothes line; catch bra off clothes line; examine clothes line; examine rope; examine bra rol; catch clothes line; cut clothes line rol; move rope; let go rope; move clothes line; let go clothes line; cut rope rol; catch rope; copulate blond; copulate clit; sleep blond; copulate; board bed; catch on bed; catch bed; lie on bed; lie bed; climb on; use condom; put on condom
+
+== Logic 19  (456 bytes, 4 messages, 0 said() tests)
+   pictures             7
+   views                31 32 33
+   sounds               13 32 33
+
+== Logic 20  (168 bytes, 1 messages, 0 said() tests)
+   pictures             30
+
+== Logic 21  (5172 bytes, 64 messages, 63 said() tests)
+   exits (v76)          8 22
+   views                1 4 132 133 134 135
+   score changes        addn 1 addn 1 addn 4  (adds 6)
+   gives items          Breath Spray, Prophylactic, Bottle of Wine, "Jugs" Magazine
+   tests items          Breath Spray, Prophylactic, Bottle of Wine, "Jugs" Magazine
+   phrases              examine; examine area; examine building; examine counter; examine back counter; examine brick; examine bouncer; examine rack; catch breath spray; ask bouncer breath spray; catch champagne; catch bottle champagne; catch centerfold; buy champagne; buy breath spray; buy centerfold; buy bouncer; add bouncer bucks; add bucks bouncer; buy; buy champagne; buy breath spray; buy centerfold; buy condom; ask bouncer condom rol; ask bouncer about condom rol; catch condom rol; anyword condom rol; condom rol; buy one condom; increase cooler rol; increase door rol; catch booze; catch shot; catch beer; catch card; catch rope; catch aphrodisiac; catch shot; catch apple; catch hammer; buy card; buy rope; buy aphrodisiac; buy shot; buy apple; buy hammer; catch rol; buy rol; examine centerfold; examine centerfold rack; ask bouncer rol; ask about rol; smooth; libbed; colored; plain; lubricated; rough; striped; plaid; peppermint; spearmint
+
+== Logic 22  (6059 bytes, 72 messages, 52 said() tests)
+   exits (v76)          9 21 23
+   goes to rooms        19
+   calls logics         57
+   loads logics         57
+   views                93 130
+   sounds               28
+   score changes        addn 1 addn 5 addn 5 addn 5 addn 2 addn 5  (adds 23)
+   gives items          Pocket Knife
+   takes items          Glass of Whiskey, Bottle of Wine
+   tests items          Glass of Whiskey, Pocket Knife, Bottle of Wine
+   phrases              examine; examine area; examine building; increase door; use phone; make phone ask; dial phone; examine phone; examine side phone; examine phone book; examine light pole; answer phone; answer phone ask; answer phone; answer; catch phone; examine bouncer; ask bouncer; ask; n rol; add champagne bouncer; add champagne; add bouncer champagne; add shot bouncer; add shot; add bouncer shot; add bucks bouncer; add bucks; buy bouncer; buy bouncer bucks; add bouncer bucks; smell bouncer; smell; find bouncer; add bouncer bottle; add bottle bouncer; dial rol; answer rol; anyword phone book; examine glass; look in glass; champagne; buy champagne; deliver champagne; anyword honeymoon suite; anyword anyword honeymoon suite; honeymoon suite rol; ask directory assistance; make ask; use phone; make phone ask; ask anyword
+
+== Logic 23  (2327 bytes, 24 messages, 32 said() tests)
+   exits (v76)          9 22 24
+   goes to rooms        19
+   calls logics         57
+   loads logics         57
+   views                90 91
+   score changes        addn 5  (adds 5)
+   tests items          Disco Pass
+   phrases              examine; examine building; examine area; examine disco; examine burn; examine fire hydrant; examine building; ask bouncer; ask; examine bouncer; examine; move bouncer; move bouncer; beat bouncer; fight bouncer; add bouncer bucks; add bucks bouncer; bribe bouncer; buy card from bouncer; buy bouncer; ask bouncer about card; ask bouncer card; examine card; add card bouncer; add bouncer card; add card; examine bouncer card; examine card bouncer; increase door; bang; bang on door; bang door
+
+== Logic 24  (3836 bytes, 30 messages, 68 said() tests)
+   exits (v76)          23 25
+   views                0 13 14 29 88 94 98 99 100
+   sounds               30
+   score changes        addn 1 addn 5  (adds 6)
+   tests items          Diamond Ring, Rose, Box of Candy
+   phrases              rest; rest use blond rol; rest down rol; rest bench rol; rest desk rol; get up; get up rol; catch off bench; done examine blond; examine away; examine away from blond; board rol; get up up rol; buy bite; buy shot; buy champagne; buy booze; buy blond bite; ask bouncer; ask bouncer; examine blond rol; establish eye contact rol; dance rol; blond rol; anyword blond rol; examine; examine area; examine desk; examine desk; examine disco; examine dance curb; examine curb; examine bouncer; examine bouncer; examine disc jockey; ask blond; ask anyword blond; aim blond rol; bite blond rol; copulate blond rol; embrace blond rol; aim boob rol; dance; dance blond; dance i'm; dance use i'm; dance use blond; you dance blond; you dance i'm; you dance use i'm; you dance use blond; enjoy dance; enjoy dance use i'm; you enjoy dance rol; ask dance blond; ask blond dance; ask blond dance rol; begin dance; add blond flower; add flower blond; add blond box of candy; add box of candy blond; add blond diamond ring; add diamond ring blond; add blond bucks; add one bucks blond; add blond one bucks; add bucks blond
+
+== Logic 25  (5529 bytes, 59 messages, 139 said() tests)
+   exits (v76)          23 24
+   views                89
+   score changes        addn 1 addn 1 addn 5 addn 5 addn 5 addn 7  (adds 24)
+   takes items          Diamond Ring, Rose, Box of Candy
+   tests items          Diamond Ring, Rose, Box of Candy
+   phrases              buy bite; buy shot; buy champagne; buy booze; buy blond bite; ask bouncer; ask bouncer; examine blond rol; establish eye contact rol; look in blond rol; get up; get up from bench; catch off bench; done examine blond; examine i'm; examine away; examine away from blond; board bench rol; board; board desk rol; get up up rol; examine; examine area; examine desk; examine disco; examine dance curb; examine curb; examine bouncer; examine bouncer; examine disc jockey; use breath spray; ask blond; ask anyword blond; come use i'm; ask blond love; love you; catch blond fingers; examine lips; examine blond lips; ask name; ask blond name; ask name blond; i'm; leisure suit i'm; examine blond hair; examine hair; aim hair; caress hair; caress hair; caress blond hair; lips; lips blond; carry fingers; catch blond fingers; aim blond; aim blond; ask dance; examine eyes; look in eyes; flirt use blond; flirt blond; add blond embrace; embrace blond; dance; dance blond; dance i'm; dance use i'm; dance use blond; you dance blond; you dance i'm; you enjoy dance rol; you dance use i'm; you dance use blond; enjoy dance; enjoy dance use i'm; you enjoy dance; you enjoy dance use i'm; you enjoy dance use blond; ask dance blond; ask blond dance; ask blond dance use i'm; ask blond dance i'm; begin dance; add blond flower; add flower; add flower blond; add blond box of candy; add box of candy; add box of candy blond; add blond diamond ring; add diamond ring; add diamond ring blond; add blond bucks; add bucks; buy blond bucks; buy bucks; buy blond one bucks; buy blond; add one bucks blond; add blond one bucks; add bucks blond; blond married i'm; married i'm; married blond; ask blond catch married; ask blond married i'm; ask about about; married blond; aim blond rol; bite blond rol; copulate blond rol; embrace blond rol; catch blond; caress blond; bite blond; aim blond below desk; caress below desk; catch ankle; aim ankle; caress blond ankle; caress blond ankle below desk; catch blond ankle; aim boob rol; naked blond; ask blond about copulate; about copulate use i'm; copulate rol; make blond; anyword clit rol; bite blond blond holler; anyword boob rol; play use blond boob; catch boob; caress boob; examine blond boob; examine boob rol; examine body; examine; examine boob
+
+== Logic 31  (1405 bytes, 10 messages, 33 said() tests)
+   exits (v76)          32 35 37 38
+   views                139 141
+   phrases              examine; examine area; examine casino; examine hall; ask bouncer; ask blond; ask customers; examine bouncer; examine blond; examine customers; ask black jack bouncer; ask black jack blond; ask black jack customers; examine black jack desk; examine black jack bouncer; examine black jack blond; examine black jack customers; examine desk; examine black jack; examine black jack desk; examine slot; bet bucks; play; bet rol; play black jack; rest; rest bench; rest down; use slot; move handle; add bucks slot; add bucks machine; play slot
+
+== Logic 32  (2388 bytes, 20 messages, 40 said() tests)
+   exits (v76)          9 31 33
+   goes to rooms        19
+   calls logics         57
+   loads logics         57
+   views                136 138
+   score changes        addn 3  (adds 3)
+   gives items          Apple
+   tests items          Apple
+   phrases              examine; examine building; examine area; examine casino; examine casino; examine bush; look in bush; look in pot; examine pot; increase door; examine brick; examine glass; examine glass; examine door; examine glass door; look in glass; examine bouncer; ask bouncer; ask name; ask bouncer about name; catch name; ask about name; ask bouncer name; name; name bouncer; bouncer name; n; catch lost rol; board away rol; copulate off rol; n thank you; ask last name; last name; last name bouncer; bouncer last name; catch barrel; look in barrel; buy rol; add bucks bouncer; buy rol
+
+== Logic 33  (999 bytes, 12 messages, 15 said() tests)
+   exits (v76)          9 32 34
+   goes to rooms        19
+   calls logics         57
+   loads logics         57
+   views                78 170
+   score changes        addn 1  (adds 1)
+   phrases              examine; examine area; examine building; examine chapel; examine bouncer; ask bouncer anyword rol; ask bouncer; catch bra rol; anyword bouncer rol; examine door; increase door; examine fence; climb fence; climb above fence; examine above fence
+
+== Logic 34  (4026 bytes, 39 messages, 38 said() tests)
+   exits (v76)          33
+   views                98 171 172
+   sounds               23
+   score changes        addn 12  (adds 12)
+   phrases              examine; examine area; examine chapel; examine glass; examine heart; examine art; examine brick; examine out glass; examine altar; examine bench; examine ceiling; rest bench; rest; rest down; rest about bench; rest on bench; examine burn; catch burn; blow out burn; blow burn out; add burn out; add out burn; examine bouncer; ask bouncer; ask blond; examine blond; embrace blond; married blond; married; ask vows; add bucks bouncer; ask bouncer married about; married about; add bouncer; buy rol; catch married; catch married blond; ask bouncer
+
+== Logic 35  (2450 bytes, 22 messages, 54 said() tests)
+   exits (v76)          31 36 40
+   views                0 17 164 165 174
+   score changes        addn 1  (adds 1)
+   gives items          Disco Pass
+   tests items          Disco Pass
+   phrases              hear; sing; sing along; up; down; examine; examine area; examine brick; examine elevator; look in bush; examine bush; close door; examine ash tray; look in ash tray; anyword ash tray; catch card; catch card; examine phone; use phone; make phone ask; dial phone; catch food; drain food; examine phone book; examine book; answer phone; catch phone; answer; move one; move button one; one; move two; move button two; two; move three; move button three; three; move four; move button four; four; move five; move button five; five; move six; move button six; six; move seven; move button seven; seven; move eight; move button eight; eight; move rol; move button rol
+
+== Logic 36  (8789 bytes, 113 messages, 44 said() tests)
+   exits (v76)          35
+   views                30 158 159 162 163
+   sounds               8 9 31
+   score changes        addn 1  (adds 1)
+   takes items          Rose
+   phrases              examine; examine area; boo bouncer; ask bouncer; holler bouncer; applaud rol; name area; name add; examine top desk; examine desk; examine bench; examine ash tray; examine burn; examine stage; examine bouncer; examine blond; examine customers; examine examine blond; anyword drummer rol; aim blond rol; aim bouncer rol; catch blond rol; catch bouncer rol; buy bite; ask waiter; buy rol; catch bite; rest; rest desk; rest bench; rest down; get up; board desk; get up; get up up; climb stage; climb on stage; jump on stage; rest on stage; sing rol; dance rol; board stage; throw flower rol; catch flower
+
+== Logic 37  (1683 bytes, 13 messages, 18 said() tests)
+   exits (v76)          31
+   calls logics         58
+   loads logics         58
+   views                147 150
+   sounds               3 4
+   phrases              play; move handle; play slot; odds; examine; examine slot; board; examine area; board slot; get up; board away; board; done play; done game; done; done play slot; board casino; examine casino
+
+== Logic 38  (4942 bytes, 47 messages, 43 said() tests)
+   exits (v76)          31
+   calls logics         56
+   loads logics         56
+   views                146 150 151 152 153 154 155 156 157
+   sounds               5 6 7
+   phrases              help; tip blond; add blond bucks; add bucks blond; bargain fingers; bargain card; bargain; get up; beat; beat i'm; card; add i'm card; double; double up; double down; split; split card; split fingers; surrender; surrender card; surrender fingers; alter bet rol; new bet rol; increase bet rol; decrease bet rol; bet rol; examine all; board rol; done rol; board casino; examine area; examine casino; get up up; house rules; examine desk; examine brick; examine house rules; examine; examine desk; examine blond; examine blond; ask blond; ask blond
+
+== Logic 40  (3881 bytes, 50 messages, 51 said() tests)
+   exits (v76)          35 41 42
+   views                0 17 165 174 175
+   phrases              hear; hear elevator; hear music; sing music; sing; sing along; examine; examine area; examine curb; examine casino; examine elevator; examine bush; examine door; anyword heart rol; bang; bang on door; bang door; increase door; increase door use rol; break door rol; unbolt door rol; use key rol; jump rol; examine down; expectorate; move one; move button one; one; move two; move button two; two; move three; move button three; three; move four; move button four; four; move five; move button five; five; move six; move button six; six; move seven; move button seven; seven; move eight; move button eight; eight; move rol; move button rol
+
+== Logic 41  (6021 bytes, 62 messages, 102 said() tests)
+   exits (v76)          40
+   views                18 24 98 176 178
+   score changes        addn 10 addn 3 addn 1  (adds 14)
+   gives items          Rope
+   tests items          Pocket Knife
+   phrases              examine; examine area; examine casino area; examine casino casino area; examine honeymoon suite; examine casino honeymoon suite; examine casino casino honeymoon suite; examine bedroom; examine bed; catch bucket; rest; rest down; rest on bed; rest bed; increase glass; examine glass; examine out glass; break glass; beat glass; ask room service; dial phone; use phone; ask phone; ask booze; ask booze building; room service; buy room service; dial room service; examine champagne rol; examine bucket rol; add champagne; catch champagne rol; increase champagne rol; fill glass; drain champagne about glass; increase bottle rol; drain champagne glass; add blond champagne; add champagne blond; bite champagne rol; drain champagne; examine blond; ask blond; aim blond; bite blond; bite blond; embrace blond; copulate rol; catch naked; copulate clit; sleep blond; board sleep; sleep use blond; drain bra rol; naked rol; board bed; climb bed; naked rol; drain bra rol; drain blond bra rol; catch on bed; catch bed; lie on bed; lie bed; lie down; climb on rol; examine radio; catch radio; move channel rol; move dial rol; alter channel rol; move on radio; hear radio; move button on radio; move button on radio on; move button radio; move button; move on button; move button on; move radio button; move radio button on; move radio on; move off radio; move button on radio off; move radio button off; done hear radio; move radio off; let go rope; loosen rope; use knife; use knife cut rope; increase knife rol; catch knife rol; cut rope use knife; cut rope knife; holler; catch rope; catch rope from bed; catch rope off bed; catch rope bed; increase door; break bottle rol
+
+== Logic 42  (7679 bytes, 72 messages, 171 said() tests)
+   exits (v76)          40 44
+   pictures             26
+   views                0 17 165 166 167 168 174
+   score changes        addn 5 addn 5  (adds 10)
+   takes items          Bottle of Pills
+   tests items          Bottle of Pills
+   phrases              move button; use elevator; board elevator; increase elevator; examine back counter; examine back desk; examine counter; examine desk; examine button; examine elevator; examine counter; examine back counter; examine back desk; examine desk; move button; increase elevator door; increase elevator; use breath spray rol; done examine blond; examine away; examine area; examine away from blond; board rol; examine blond rol; establish eye contact rol; look in blond rol; ask blond rol; ask blond rol; ask anyword blond rol; add blond aphrodisiac rol; increase aphrodisiac rol; add aphrodisiac blond rol; add blond bucks rol; add bucks blond rol; increase door i'm; unbolt door i'm; examine gun rol; examine blond boob; examine boob rol; examine body; examine; examine boob; examine boob rol; examine eyes rol; examine lips rol; lips; lips blond; carry fingers; catch blond fingers; aim blond; aim blond; ask dance; examine eyes; look in eyes; flirt use blond; flirt blond; add blond embrace; embrace blond; examine blond hair; examine hair; caress hair; caress hair; caress blond hair; ask name; ask blond name; ask name blond; i'm; leisure suit i'm; examine lips; examine blond lips; blond married i'm; married i'm; married blond; ask blond catch married; ask blond married i'm; ask about about; add diamond ring on blond finger; married blond; ask blond love; love you; catch blond fingers; aim blond rol; naked blond; ask blond about copulate; about copulate use i'm; copulate rol; make blond; anyword clit rol; bite blond blond holler; anyword boob rol; play use blond boob; catch boob; caress boob; catch blond; caress blond; bite blond; aim blond below desk; caress below desk; catch ankle; aim ankle; catch blond ankle; bite blond rol; copulate blond rol; embrace blond rol; anyword gun rol; caress blond rol; aim boob rol; do you catch off; time do you catch off; time do you catch off duty; time off duty; time off; done time; come use i'm; climb above desk; jump above desk; examine; examine area; examine curb; examine casino; aim blond; examine door; examine elevator; examine down; expectorate down; expectorate above balcony; examine above balcony; expectorate; jump rol; examine bush; look in bush; bang; bang on door; bang door; use stair; board down; board down stair; unbolt door rol; use key rol; increase door; increase door use rol; break door rol; hear; sing; sing along; move one; move button one; one; move two; move button two; two; move three; move button three; three; move four; move button four; four; move five; move button five; five; move six; move button six; six; move seven; move button seven; seven; move eight; move button eight; eight; move rol; move button rol
+
+== Logic 43  (6767 bytes, 52 messages, 139 said() tests)
+   exits (v76)          44
+   pictures             27
+   views                2 7 8 177 180 181 182 183 184
+   sounds               15
+   score changes        addn 15  (adds 15)
+   takes items          Apple
+   tests items          Apple
+   phrases              move on bubbles; move bubbles on; move hot tub on; move on hot tub; move off bubbles; move bubbles off; move hot tub off; move off hot tub; use breath spray rol; examine bracelet; done examine blond; examine away; examine area; examine garden; get up rol; examine city; examine away from blond; examine face rol; establish eye contact rol; examine blond rol; ask rol; ask anyword blond rol; add blond apple rol; add apple rol; add blond bucks rol; add bucks blond rol; examine eyes rol; examine eyes; look in eyes; flirt use blond; flirt blond; examine lips rol; bite champagne rol; drain champagne rol; drain champagne rol; drain blond champagne rol; ask blond bite champagne rol; catch champagne rol; catch bottle champagne rol; catch glass rol; examine champagne rol; examine bottle champagne rol; examine glass rol; use bikini rol; catch bikini; catch bra; examine bikini; examine bra; examine blond hair; examine hair; aim hair; caress hair; caress hair; caress blond hair; lips; lips blond; carry fingers; catch blond fingers; aim blond; aim blond; ask dance; ask name; blond married i'm; married i'm; married blond; ask blond catch married; ask blond married i'm; ask about about; add diamond ring on blond finger; married blond; ask blond love; love you; catch blond fingers; examine lips; examine blond lips; ask blond name; ask name blond; bite blond rol; catch blond; caress blond; bite blond; aim blond below desk; caress below desk; catch ankle; aim ankle; caress blond ankle; caress blond ankle below desk; catch blond ankle; examine blond boob; examine boob rol; examine body; examine; examine boob; bite blond clit rol; drain hot tub rol; board under water rol; examine under water rol; caress under water rol; aim boob rol; naked blond; ask blond about copulate; about copulate use i'm; copulate rol; make blond; anyword clit rol; bite blond blond holler; anyword boob rol; play use blond boob; catch boob; caress boob; aim blond rol; dive rol; add blond embrace; embrace blond; embrace blond rol; i'm; leisure suit i'm; board hot tub rol; catch hot tub rol; catch about rol; catch out rol; board rol; climb about hot tub rol; climb out hot tub rol; jump about hot tub rol; jump hot tub rol; catch naked rol; catch dress rol; naked rol; drain bra rol; put on bra rol; dress rol; examine hot tub; examine; examine area; examine garden; examine city; examine building; examine casino
+
+== Logic 44  (1768 bytes, 14 messages, 30 said() tests)
+   exits (v76)          42 43 45
+   views                8 179 182 184
+   sounds               15
+   phrases              examine; examine penthouse; examine area; examine elevator; examine door; examine button; examine brick; examine fireplace; examine curb; examine bear; increase bear; move bear; move bear; examine below bear; examine art; examine back art; examine bench; rest; rest down; use bench; lie down; sleep; hear rol; increase door; examine out; examine garden; examine glass; examine out glass; increase elevator; move button
+
+== Logic 45  (5416 bytes, 46 messages, 111 said() tests)
+   exits (v76)          44
+   pictures             7 28
+   views                0 8 9 45 169 178 182 184
+   sounds               15 24
+   score changes        addn 8 addn 5 addn 25 addn 5  (adds 43)
+   gives items          Inflatable Doll
+   takes items          Inflatable Doll
+   tests items          Inflatable Doll
+   phrases              examine art; examine back art; examine bed; examine below bed; rest on bed; rest; rest bed; examine; examine area; examine cabinet; examine bedroom; ok; use doll; abuse doll; add cock doll; add cock doll lips; add cock lips; cunnilingus doll; make doll blow job; make doll add blow job; ass copulate rol; anyword ass copulate rol; anyword ass rol; ass rol; anyword blow job rol; anyword clit rol; anyword anyword clit rol; blow job rol; anyword copulate rol; copulate doll; examine doll; blow doll; increase door; increase cabinet; close door; close cabinet; examine cabinet; look in cabinet; catch doll; done examine doll; examine area rol; examine cabinet rol; jack off rol; anyword jack off rol; deflate doll rol; anyword deflate doll rol; add doll away; bull shit; examine doll; ask doll; lips; lips doll; carry fingers; catch blond fingers; aim doll; aim blond; ask dance; examine eyes; look in eyes; flirt use blond; flirt doll; add doll embrace; embrace doll; examine blond hair; examine hair; caress hair; caress hair; caress blond hair; ask name; ask blond name; ask name doll; i'm; leisure suit i'm; examine lips; examine blond lips; doll married i'm; married i'm; married doll; ask doll catch married; ask doll married i'm; ask about about; add diamond ring on blond finger; married blond; ask blond love; love you; catch blond fingers; catch doll; caress doll; bite doll; aim doll below desk; catch ankle; aim ankle; caress blond ankle; catch blond ankle; examine doll boob; examine boob rol; examine body; examine; examine boob; naked blond; ask doll about copulate; about copulate use i'm; copulate rol; make doll; anyword clit rol; bite blond blond holler; anyword boob rol; play use blond boob; catch boob; caress boob; come use i'm
+
+== Logic 50  (105 bytes, 0 messages, 0 said() tests)
+   exits (v76)          0
+
+== Logic 51  (390 bytes, 3 messages, 0 said() tests)
+   max score            222
+
+== Logic 52  (867 bytes, 23 messages, 19 said() tests)
+   goes to room in var  45
+   phrases              find; examine priority; all number; all area; add priority; let go priority; tp; position; examine position; area number; area; sp; gimme gimme; catch all; examine flag; add flag; reset flag; examine var; add var
+
+== Logic 53  (2456 bytes, 187 messages, 0 said() tests)
+
+== Logic 54  (792 bytes, 32 messages, 0 said() tests)
+
+== Logic 55  (1061 bytes, 26 messages, 0 said() tests)
+
+== Logic 56  (759 bytes, 5 messages, 0 said() tests)
+   sounds               6
+
+== Logic 57  (2441 bytes, 32 messages, 35 said() tests)
+   exits (v76)          10
+   views                12 22 75 76 79 80 85
+   sounds               10 11 22
+   phrases              examine street; examine sky; examine up; climb anyword; examine dog; copulate dog rol; anyword copulate rol; leak on dog rol; anyword leak on dog rol; ass copulate dog rol; beat dog rol; beat dog rol; fight dog rol; smell dog rol; caress dog; catch dog; examine light pole; examine brick light pole; examine brick on light pole; examine brick; examine street; catch cab; cab; ask cab; holler cab; examine cab; look in cab; smell cab; board cab; board; increase door rol; increase cab door rol; increase door; examine alley; examine cab
+
+== Logic 58  (276 bytes, 2 messages, 0 said() tests)
+
+== Flags: flag -> logics that set or test it
+   f0    0 17 21 24
+   f2    0 8 9 10 11 12 13 14 15 16 17 20 21 22 23 24 25 31 32 33 34 35 36 37 38 40 41 42 43 44 45 57
+   f3    0 17 21
+   f4    0 8 9 11 13 15 17 21 22 23 24 25 32 33 35 40 41 42 43 55
+   f5    0 1 2 3 4 6 8 9 10 11 12 13 14 15 16 17 19 20 21 22 23 24 25 31 32 33 34 35 36 37 38 40 41 42 43 44 45 52 57
+   f6    0 51
+   f7    37 38 50
+   f9    0 1 15 51
+   f10   0
+   f12   0 37 38
+   f13   0
+   f14   0 6 11 20 51
+   f15   2 3 4 6
+   f16   8
+   f30   2 3 4 6 32 38 56
+   f32   0 38 51 56
+   f33   37 38 52
+   f34   0 9 11 12 13 17 21 24 35 36 40 41 42 43 45 57
+   f35   0 42 43 45
+   f36   0 17 21
+   f37   0
+   f38   0 1 50 51
+   f41   50
+   f42   0 20 51
+   f43   0
+   f44   0 6 10 11 12 13 14 15 17 21 22 24 25 32 36 38 41 42 43 45 57
+   f45   0
+   f46   50
+   f47   50
+   f48   0 1 6 9 10 11 15 17 22 24 25 37 38 41 42 43 44 45 52
+   f49   0
+   f50   0 10 11 13 17 19 41 57
+   f52   1 9 15 24 34 36 45 50
+   f53   22 37 38 50
+   f54   0 11 12 13 14 15 16 17 21 22 23 24 31 32 33 35 40 41 42 43 44 45 57
+   f55   0 12 13 14 17 35
+   f56   16
+   f57   13
+   f58   0 57
+   f59   0 13 14
+   f60   10
+   f61   11 22 23 32 33 57
+   f62   0 11 17
+   f63   16 17
+   f64   12 17
+   f65   12
+   f66   0 17 25 42 43 51
+   f67   0 10 11 12 13 14 16 17 21 24 25 31 33 35 36 37 41 42 43 44 45 57
+   f68   0 12 15 16 17 22 24 25 42 45
+   f69   0 10 15 16 17 21 22 23 24 25 31 32 33 34 36 37 38 41 42 43
+   f70   10 22 24 25
+   f71   25
+   f72   25
+   f73   25
+   f74   24 25
+   f75   0 1 6 8 9 10 11 12 15 19 21 22 24 25 34 35 36 37 38 40 41 42 43 44 45 50
+   f76   42
+   f77   42 43
+   f78   22
+   f79   24 25 34
+   f80   22 40 41
+   f81   41
+   f82   22 34 40 41
+   f83   34
+   f84   43
+   f85   0 1 6 8 9 10 11 12 13 14 15 16 17 21 22 24 33 34 35 36 40 41 42 43 44 45 51 57
+   f87   0 37 38
+   f88   43
+   f89   11 17
+   f90   16
+   f91   17
+   f92   24
+   f93   0 37
+   f94   15
+   f95   25
+   f96   25
+   f97   25
+   f98   16
+   f100  10 57
+   f101  51 55
+   f102  51
+   f103  33
+   f104  41
+   f105  11
+   f106  0
+   f107  0
+   f108  0 15 21 22 36
+   f109  0 6 51
+   f110  34
+   f111  40 41
+   f112  22
+   f113  22
+   f114  22
+   f115  22
+   f116  13
+   f117  36
+   f118  6 11 23 32
+   f119  23
+   f120  0
+   f121  22
+   f122  24 25
+   f124  24 25
+   f125  24 25
+   f126  45
+   f200  6 9 10 11 12 13 14 15 16 17 21 22 23 25 31 32 33 34 35 36 37 40 41 42 43 44 45 58
+   f201  2 3 4 8 9 10 11 12 14 15 16 17 22 23 24 31 32 33 34 35 36 37 41 42 44 45
+   f202  11 12 13 14 15 16 17 21 22 23 24 25 31 32 33 34 36 37 40 41 42 44 45
+   f203  8 10 12 14 15 16 17 21 22 23 24 31 33 34 36 37 41 42 43 44 45
+   f204  8 10 13 14 15 16 17 22 23 24 32 35 36 40 41 42 43 44 45
+   f205  10 11 12 14 15 16 17 21 32 35 40 41 42 43 45
+   f206  10 14 15 16 17 24 25 40 41 42 43 44 45
+   f207  10 11 12 13 14 15 16 17 41 42 43 45
+   f208  12 13 15 16 17 24 36 41 42 43 45
+   f209  12 13 15 16 17 36 42 43 44 45
+   f210  13 15 16 17 24 36 42 43 45
+   f211  15 16 17 24 36 42 43 45
+   f212  15 16 17 24 36 42 43 45
+   f213  15 17 24 36 45
+   f214  15 17 24 36 45
+   f215  15 17 36 45
+   f216  15 17 36 45
+   f217  36 45
+   f218  36 45
+   f219  36 45
+   f220  36 45
+   f221  15 36
+   f222  15 36
+   f223  15 36
+   f224  15 36
+   f225  15 36
+   f226  15 36
+   f227  15 36
+   f228  15 36
+   f229  15 36
+   f230  36 57
+   f231  36 57
+   f232  36 57
+   f233  36 57
+   f234  36 57
+   f235  36
+   f236  36 57
+   f237  36
+   f238  36
+   f239  36
+   f240  36
+   f241  36
+   f242  36
+   f243  36
+   f244  36
+   f245  36 38
+   f246  36 38
+   f247  36 38
+   f248  36 38
+   f249  38
+   f250  38
+   f251  38
+   f252  38 56
+   f253  38
+   f254  38
+   f255  38 56
+
+== Variables: variable -> logics that set or test it
+   v0    0 57
+   v1    11 12 14 15 16 17 22 23 24 31 32 33 35 40 42 44 57
+   v2    0 9 11 12 14 15 16 21 22 23 24 25 31 32 33 34 35 36 43 44 45 57
+   v3    0 10 12 13 14 15 16 17 21 22 23 24 25 32 33 34 35 36 41 42 43 45
+   v4    9 22 32 57
+   v5    9 22 57
+   v6    0 15 17
+   v7    51
+   v9    0 15
+   v10   0 1 6 11 17 51
+   v11   0
+   v17   0
+   v19   0 1 2 3 4 38 52 55
+   v20   0 51 55
+   v23   0
+   v25   0 45
+   v26   0 1 22 38 50 51 52 56 58
+   v30   0 8 9 10 11 12 13 15 17 22 24 32 35 36 40 41 42 43 44 45 57
+   v31   50
+   v32   0 2 3 4 9 13 34 43 45 52 56 57
+   v33   0 2 3 4 9 43 45 52 56 57
+   v34   31
+   v35   31
+   v38   0 9 11 12 14 15 16 17 21 22 23 24 31 32 33 34 35 36 40 41 42 43 44 45 51 57
+   v39   0 9 11 12 14 15 16 17 21 22 23 24 31 32 33 35 36 40 41 42 43 44 51 57
+   v42   0
+   v43   0
+   v44   17
+   v45   52
+   v46   52
+   v51   0 11 51
+   v52   0 8 10 11 12 13 14 15 16 17 20 22 32 33 35 36 37 38 40 41 42 43 44 45 50 56 57 58
+   v53   13 56
+   v54   13 45 56
+   v55   13 38 56
+   v56   34 43 45 57
+   v57   13 56
+   v58   0 2 3 4 12 21 36 40 41 52 56
+   v59   51
+   v60   51
+   v61   51
+   v62   0 6 50
+   v63   0 6 10 11 36 43 50
+   v64   57
+   v65   1 8 9 10 11 12 15 19 21 22 24 25 34 35 36 37 38 40 41 42 43 44 45 50 57
+   v66   0 6 8 9 34 36 37 38 43 45 50
+   v67   0 1 2 3 4 9 10 11 12 15 19 21 22 24 25 34 36 41 42 43 45 50
+   v68   0
+   v69   0 51
+   v70   0
+   v71   0
+   v72   0 51
+   v75   0
+   v76   0 9 10 11 12 13 14 15 16 17 21 22 23 24 25 31 32 33 34 35 36 37 38 40 41 42 43 44 45 50 57
+   v77   0 11 17
+   v78   0 9
+   v79   35 40 42
+   v80   0
+   v81   6 17 19 20 42 43
+   v82   16
+   v83   24 25
+   v84   51
+   v85   51
+   v86   51
+   v87   51
+   v88   51
+   v89   0
+   v90   0 10 14 15 16 21 25 32 34 37 38 41 51 56 58
+   v91   0
+   v92   2 3 4 6
+   v93   2 3 4 6
+   v94   2 3 4 6
+   v95   2 3 4 6
+   v96   2 3 4
+   v97   10 51
+   v99   10 51
+   v100  25
+   v101  0
+   v115  0 11
+   v116  0 11
+   v117  0 11
+   v118  11
+   v119  0 11 22 23 32 33 51
+   v200  8 10 12 13 14 15 16 17 19 21 24 31 32 36 37 40 41 42 43 44 45
+   v201  2 3 4 10 13 14 15 16 17 22 31 32 36 37 41 42 43 45
+   v202  1 2 3 4 8 10 13 15 16 17 21 25 36 37 41 45
+   v203  1 2 3 4 8 10 13 15 17 22 25 37 41 45
+   v204  1 2 3 4 10 13 15 17 25 37 42 43 45
+   v205  2 3 4 10 13 15 17 42 43 45 58
+   v206  10 15 17 25 42 43 45
+   v207  10 25 37 42 43 45 58
+   v208  15 24
+   v209  6 15
+   v210  15
+   v211  15
+   v216  56
+   v217  56
+   v218  56
+   v219  38
+   v220  6 38
+   v221  38
+   v222  38
+   v223  38
+   v224  38
+   v225  38
+   v226  38
+   v227  38
+   v228  38 56
+   v229  38 56
+   v230  56 57
+   v231  38 56 57
+   v232  38 56 57
+   v233  38 57
+   v234  38 57
+   v235  38 56 57
+   v236  38 56
+   v255  38
+
+== Word groups by how often said() uses them
+    449 x  9999   rol
+    444 x  2      examine, gaze, look, look on, looking, read, see, show, stare, view
+    269 x  79     blond, blonde, broad, dealer, eve, eves, faith, faiths, fawn, fawns, girl, girls, guard, her, hooker, hookers, lady, prostitute, prostitutes, she, slut, whore, whores, woman, women
+    204 x  56     add, conceal, drop, give, hide, loan, offer, place, put, return, serve, set
+    168 x  17     catch, get, grab, hail, hey, pick, pick up, take, whistle, yo
+    147 x  37     move, press, pull, push, replace, shove, turn
+    139 x  1      anyword
+    138 x  81     bouncer, bum, cab driver, cabbie, clerk, comedian, comic, cop, driver, drunk, dude, flasher, guy, guys, he, him, man, men, minister, pervert, pimp, policeman, preacher, shopkeeper, steve, storekeeper, wino
+    132 x  144    use, using, with
+    121 x  41     ask, call, say, speak, talk
+     88 x  257    on, on to, onto
+     70 x  34     glass, glasses, pane, window, windows
+     68 x  63     door, doors, doorway, doorways
+     68 x  89     buy, order, pay, purchase, spend
+     66 x  38     board, enter, exit, get in, get into, get out, go, leave, walk
+     65 x  149    i'm, larry, larry laffer, me, myself, self
+     57 x  145    bucks, cash, coin, dollar, dollars, money
+     56 x  39     climb, climb on
+     53 x  97     bite, drink, eat, lick, suck, swallow, taste
+     51 x  36     increase, lift, open, raise
+     50 x  161    rope, ropes
+     48 x  167    control, remote, remote control, tv control
+     47 x  9      balcony, fire escape, rail, railing
+     46 x  19     button, knob
+     46 x  91     champagne, wine
+     46 x  7      dance, dancing, date, get down
+     42 x  103    rest, sit, sit down
+     41 x  258    off
+     40 x  3      look in, look inside, look into
+     38 x  344    copulate, fuck, fucking, hump, jump her bones, lay, make love, mount, mount up, screw, seduce, sex, sleep with
+     38 x  142    area, backroom, lounge, room
+     37 x  58     aim, point, shake, swing, touch, wave
+     36 x  0      about, ajax, an, and, another, around, at, bad, beautiful, been, big, black, bottle of, cheap, cold, convenience, cute, employee, every, for, front, funky, glass of, good, gorgeous, grocery, have, hers, his, hot, hundred, hurry, if, in, inflatable, into, is, it, its, ken, large, later, little, living, long stemmed, lovely, main, marriage, membership, mine, more, my, naugahyde, now, of, oh, plastic, please, quickie, quickly, red, security, sent, shit for, sleazy, slowly, small, some, son of a, soon, spanish, ten, that, the, then, these, thirty, this, those, through, till, to, trench, twenty, unit, until, us, utility, want, we, wedding, what, when, whoopie, why, will, would, young
+     36 x  153    caress, feel, fondle, pat, pet, pinch, rub, stroke
+     36 x  347    boob, boobs, breast, breasts, knocker, knockers, nipple, nipples, tit, tits
+     34 x  70     desk, table, tables
+     34 x  178    doll, dolls
+     33 x  159    hammer
+     31 x  6      down
+     31 x  64     bra, bras, clothes, clothing, coat, lingerie, nylons, panties, pants, pocket, pockets, raincoat, stockings, trenchcoat, underpants, underwear
+     31 x  110    television, tv
+     30 x  132    bench, benches, chair, chairs, couch, pew, pews, seat, sofa, stool
+     30 x  15     married, marry, propose, wed
+     29 x  53     out, outside
+     27 x  177    box of candy, candy, candy box
+     27 x  106    beat, hit, hurt, kick, pound, punch, strike
+     26 x  168    condom, condoms, lubber, lubbers, prophylactic, prophylactics, protection, rubber, rubbers, sheath
+     26 x  74     name
+     25 x  114    card, cards, disco pass, pass
+     25 x  78     jump, leap
+     25 x  75     casino, hotel
+     24 x  162    diamond ring, ring
+     24 x  169    shot, whiskey, whisky
+     24 x  158    aphrodisiac, fly, pill, pill bottle, pills
+     24 x  5      up
+     23 x  44     bin, can, dumpster, garbage, garbage bin, rubbish, trash, trash bin, trash can
+     23 x  45     bed
+     23 x  21     phone, telephone
+     22 x  87     lips, mouth, smile
+     22 x  192    get up, rise, stand
+     22 x  279    ankle, ankles, calf, calves, leg, legs, thigh, thighs
+     22 x  194    channel, channels, station, stations
+     22 x  298    hair
+     21 x  48     above, across, over, top of
+     21 x  341    clit, clitoris, crack, cracks, cunt, piece of ass, piece of tail, pussy, slit, snatch
+     21 x  115    ladder
+     21 x  138    fingers, hand, hand full, handful, hands
+     20 x  107    bang, knock, knock on
+     20 x  250    you, your, youre, yours, yourself
+     19 x  200    breath spray, breathspray, spray
+     19 x  197    attach, fasten, tie
+     19 x  154    embrace, hug, kiss
+     19 x  140    brick, bricks, graffiti, sign, wall, walls
+     19 x  62     back, behind
+     18 x  183    one
+     17 x  29     billfold, wallet
+     17 x  60     drain, empty, pour, remove, spill, take off
+     16 x  306    done, fold, quit, stop
+     16 x  118    flower, flowers, rose
+     16 x  171    bathroom, bowl, john, restroom, toilet
+     16 x  76     box, boxes, crate, crates
+     15 x  61     find, locate, search, where, wheres
+     15 x  181    building, shop, store
+     15 x  147    carry, grasp, hang, hold, lean, reach
+     15 x  174    radio
+     14 x  150    from
+     14 x  47     below, beneath, under
+     14 x  83     burn, candle, candles, ignite, lamp, light, lite
+     13 x  99     knife, pocket knife
+     13 x  179    centerfold, jugs, jugs magazine, magazine, magazines
+     13 x  203    bar, leftys, tavern
+     13 x  16     play, playing
+     13 x  172    away
+     13 x  244    naked, nude, strip, undress, undressed
+     12 x  95     apple
+     12 x  156    cab, car, cars, taxi, taxicab
+     12 x  66     break, bust, destroy, rip, shatter, smash, tear
+     12 x  193    alter, change, switch
+     12 x  119    elevator
+     12 x  14     hot tub, hottub, jacuzzi, pool, spa, tub
+     11 x  111    put on, wear
+     11 x  259    fence
+     11 x  155    bartender, lefty
+     11 x  209    dog, doggy, pup, puppy
+     10 x  348    ass, butt, rearend
+     10 x  141    make
+     10 x  297    eyes
+     10 x  207    black jack, blackjack, twenty one
+      9 x  31     curb, earth, floor, ground, sidewalk
+      9 x  109    bottle, bottles, jar, jars
+      9 x  121    newspaper, paper
+      9 x  101    basin, sink, wash basin
+      9 x  69     hear, hearing, listen, listening
+      9 x  92     beer
+      9 x  166    booze, bourbon, gin, liquor, mai tai, pina colada, rum, rye, scotch, vodka, white russian
+      9 x  198    clothes line, clothesline, line
+      9 x  252    enjoy, like
+      9 x  184    two
+      9 x  185    three
+      9 x  186    four
+      9 x  187    five
+      9 x  188    six
+      9 x  189    seven
+      9 x  190    eight
+      8 x  266    bracelet, watch, wrist watch, wristwatch
+      8 x  127    smell, sniff
+      8 x  180    old, used
+      8 x  271    holler, scream, screams, shout, yell
+      8 x  148    close, shut
+      8 x  100    cut, slice
+      8 x  196    dry, wipe
+      8 x  242    love
+      8 x  299    flirt, wink
+      8 x  208    slot, slot machine, slot machines, slots
+      8 x  211    sing
+      7 x  57     lie, lie down
+      7 x  204    disco
+      7 x  291    leisure suit, suit
+      7 x  151    unbolt, unlatch, unlock
+      7 x  301    help, hint
+      7 x  86     counter, meter
+      7 x  176    brush, clean, rinse, wash
+      7 x  199    decrease, lower
+      7 x  50     cabinet, closet, cupboard, wardrobe
+      7 x  195    juke, juke box, jukebox, jute, jute box, jutebox
+      7 x  284    answer
+      7 x  231    bet, gamble, wager
+      7 x  226    bush, bushes, dirt, plant, planter, planters, plants
+      6 x  206    fuzz, lint, pocket lint
+      6 x  343    leak, pee, piss, urinate
+      6 x  350    blow job, suck me
+      6 x  286    tip
+      6 x  152    customers, dancers, gamblers, people
+      6 x  247    art, art work, art works, artwork, artworks, painting, paintings, picture, pictures
+      6 x  265    radiator
+      6 x  285    dial
+      6 x  12     honeymoon suite, suite
+      6 x  225    stage
+      5 x  311    all, belongings, everything, inv, inventory, item, items, object, objects, stuff, things
+      5 x  165    finger
+      5 x  126    throw, toss
+      5 x  175    note, notes
+      5 x  352    bull shit, christ, dam, dam it, damn, damn it, fuck off, fuck you, go to hell, god dam, god damn, jesus christ, sit on it, up your, up yours
+      5 x  342    crap, dump, shit
+      5 x  205    chapel, church, parlor
+      5 x  164    let go, let go of, release, unfasten, untie
+      5 x  43     mirror
+      5 x  245    dress, dressed
+      5 x  157    sleep, sleeping
+      5 x  256    time
+      5 x  52     bear, bearskin, carpet, rug
+      4 x  305    game
+      4 x  124    fight, kill, murder, stab
+      4 x  54     key
+      4 x  346    asshole, bitch, bullshit, dick head, dirty word, dyke, fag, faggot, fucker, mother fucker, shithead, what the fuck
+      4 x  349    cunnilingus, sixtynine
+      4 x  202    action
+      4 x  160    liquid, water
+      4 x  296    face
+      4 x  117    bargain, deal, negotiate
+      4 x  163    blow, blow up, inflate
+      4 x  72     book, books, page
+      4 x  213    light pole, pole, telephone pole
+      4 x  276    establish eye contact
+      4 x  35     body
+      4 x  55     last
+      4 x  112    ash tray, ashtray, container
+      4 x  269    expectorate, spit
+      4 x  243    room service
+      4 x  280    bubbles, jets
+      3 x  82     begin, start
+      3 x  281    credit card, credit cards
+      3 x  400    business card, business cards
+      3 x  353    jack off, jerk off, masturbate
+      3 x  90     ceiling
+      3 x  263    person, player
+      3 x  104    city, town
+      3 x  283    home
+      3 x  173    doormat, mat, welcome mat
+      3 x  108    cap, cork, cover, lid, stopper
+      3 x  228    music, record, recording, song, songs, sound, sounds, tune
+      3 x  33     stair, staircase, stairs, stairway, steps, upstairs
+      3 x  275    piece
+      3 x  282    pillow
+      3 x  28     n, no
+      3 x  270    come
+      3 x  210    along
+      3 x  233    double
+      3 x  234    split, split pair
+      3 x  235    surrender
+      3 x  4      do
+      3 x  254    garden, roof, roof top, rooftop, terrace
+      3 x  239    bikini, swim suit, swimming suit, towel
+      3 x  273    under water, underwater
+      3 x  351    cock, dick, dong, prick
+      3 x  322    priority
+      3 x  327    flag
+      2 x  304    restart
+      2 x  303    restore
+      2 x  302    save
+      2 x  73     thank you, thanks
+      2 x  18     bye, good bye, goodbye, so long
+      2 x  42     hello, hi
+      2 x  274    laugh
+      2 x  260    sky
+      2 x  345    cut one, fart
+      2 x  182    alley
+      2 x  288    west
+      2 x  287    east
+      2 x  59     top
+      2 x  8      flush
+      2 x  96     rob, steal, swipe
+      2 x  122    al sent me, ken sent me
+      2 x  290    password
+      2 x  24     hole, peephole
+      2 x  292    bribe
+      2 x  240    lost
+      2 x  71     rack, shelf, shelves
+      2 x  253    disc jockey, dj
+      2 x  232    handle, lever
+      2 x  85     pot
+      2 x  249    barrel
+      2 x  268    heart
+      2 x  93     food, gum, meal
+      2 x  236    house rules, rule, rules
+      2 x  20     bedroom
+      2 x  278    bucket, ice bucket, wine bucket
+      2 x  255    gun, guns, pistol, pistols, weapon, weapons
+      2 x  401    duty, work
+      2 x  300    deflate
+      2 x  134    number
+      2 x  321    position
+      2 x  131    gimme
+      2 x  326    var
+      2 x  26     street
+      1 x  289    pause, pause game
+      1 x  146    status
+      1 x  307    slow
+      1 x  308    normal
+      1 x  309    fast, faster
+      1 x  310    fastest
+      1 x  40     count
+      1 x  137    breath
+      1 x  402    sierra
+      1 x  67     bureau, chest, dresser, waist
+      1 x  201    hanging
+      1 x  261    tank
+      1 x  123    wake, wake up
+      1 x  23     drinks, round, round of drinks
+      1 x  241    moose, moosehead
+      1 x  248    ceiling fan, fan
+      1 x  246    way
+      1 x  125    head
+      1 x  293    cooler, icebox, refrigerator
+      1 x  215    smooth
+      1 x  216    libbed, ribbed
+      1 x  217    colored
+      1 x  218    plain
+      1 x  219    lubricated
+      1 x  220    rough, roughcut
+      1 x  221    striped
+      1 x  222    plaid
+      1 x  223    peppermint
+      1 x  224    spearmint
+      1 x  212    side
+      1 x  214    deliver
+      1 x  294    directory assistance, information, operator
+      1 x  251    fire hydrant, fire plug, fireplug, hydrant
+      1 x  22     hall, hallway
+      1 x  120    machine
+      1 x  262    altar
+      1 x  277    vows
+      1 x  227    boo, heckle, hiss
+      1 x  295    applaud, cheer, clap
+      1 x  264    drummer
+      1 x  267    waiter, waitress
+      1 x  238    odds
+      1 x  237    new
+      1 x  170    fill
+      1 x  230    loosen
+      1 x  272    dive, muff dive
+      1 x  13     penthouse, penthouse suite
+      1 x  80     fireplace
+      1 x  27     ok, y, yes
+      1 x  11     abuse, play with
+      1 x  324    tp
+      1 x  323    sp, xy
+      1 x  325    reset
