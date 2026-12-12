@@ -50,6 +50,7 @@ ROM = 0xFF
 CPU_HZ = 28_000_000
 T_LINE = CPU_HZ // 50 // 312            # T-states a video line (50 Hz, 312 lines)
 SENTINEL = 0x7FF0
+IRQ_REGS = ["af", "bc", "de", "hl", "ix", "iy", "alt_af", "alt_bc", "alt_de", "alt_hl", "pc"]
 BUDGET = 4096                          # T-states between checks
 OVERLAY_PAGES = (6, 7, 8, 9)                  # pages for overlays (src/ovl.asm)
 RES_PAGE = 34                          # (as defs.asm)
@@ -116,6 +117,9 @@ class Next:
         for s in range(8):
             self._load(s)
         self.m.pc, self.m.sp = pc, sp
+        self.m.memory[labels["irq_allow"]] = 0          # (no interrupts here, but see irq_ticks below)
+        self.irq_hz = 0                                 # 60: run irq_tick 60 times a model second, where it stops
+        self.irq_next, self.irqs = 0, 0
         self.reg = {0x12: 9, 0x43: 0, 0x70: 0}
         self.reg.update({0x50 + s: p for s, p in enumerate(self.mmu)})
         self.saves = None                               # (a folder for what the game writes: lockstep.py)
@@ -141,7 +145,7 @@ class Next:
             ov = self.pages[p]
             self.nextregs |= {i for i in range(16, PAGE - 1)
                               if ov[i] == 0xED and ov[i + 1] in (0x91, 0x92)}
-        for a in self.nextregs | {0x0008, labels["idle"], labels["frame_done"], SENTINEL}:
+        for a in self.nextregs | {0x0008, labels["idle"], labels["frame_done"], labels["keys_scan"], SENTINEL}:
             self.m.set_breakpoint(a)
 
     # ---- memory
@@ -387,11 +391,13 @@ class Next:
                 return
             if until and until():
                 return
-            assert not m.iff1, "interrupts on: not modelled yet"
+            assert not m.iff1 or self.irq_hz, "interrupts on: only irq_tick is modelled (irq_hz)"
             budget = BUDGET if end is None else max(1, min(BUDGET, end - self.t))
             m.ticks_to_stop = budget
             ev = m.run()
             self.t += budget - m.ticks_to_stop
+            if self.irq_hz and m.iff1 and self.t >= self.irq_next:
+                self.interrupt()
             if not ev & 1:
                 continue
             pc = m.pc
@@ -412,14 +418,34 @@ class Next:
             elif pc == 0x0008:
                 self.esxdos()
             elif pc == L["idle"]:
+                if self.irq_hz and m.iff1:          # (waiting for the next interrupt: it comes)
+                    self.t = max(self.t, self.irq_next)
                 self.ret()
             elif pc == L["frame_done"]:
                 self.frames += 1
                 self.ret()
+            elif pc == L["keys_scan"]:
+                if self.irq_hz:                     # (with interrupts host_wait reads the keys once a tick, not at frame_done)
+                    self.frames += 1
+                self.step_over(pc)
             elif pc == SENTINEL:
                 return
             else:
                 raise AssertionError(f"stopped at {pc:04X}")
+
+    def interrupt(self):
+        """the CTC's interrupt, as far as it matters: a 60 Hz tick (irq_tick),
+        wherever the program was (between two slices of the run), with the
+        registers it had kept"""
+        m = self.m
+        self.irq_next += CPU_HZ // self.irq_hz
+        regs = [getattr(m, r) for r in IRQ_REGS]
+        m.iff1 = m.iff2 = 0
+        self.irqs += 1
+        self.call(self.L["irq_tick"])
+        for r, v in zip(IRQ_REGS, regs):
+            setattr(m, r, v)
+        m.iff1 = m.iff2 = 1
 
     def step_over(self, pc):
         """one instruction at a breakpoint that isn't one here"""

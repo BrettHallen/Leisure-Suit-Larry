@@ -48,7 +48,7 @@ def main():
     if labels.get("start") != ORG:
         raise SystemExit("the program must start at 8000h")
     code = code[ORG:]
-    if labels["code_end"] > 0xDE00 - 256:
+    if labels["code_end"] > 0xDF00 - 256:
         raise SystemExit(f"the program reaches {labels['code_end']:04X}h: into the stack")
     mem = bytearray(code.ljust(len(CODE_PAGES) * PAGE, b"\0"))
     for arg in sys.argv[3:]:
@@ -82,7 +82,7 @@ def main():
     h[9] = len(banks)
     h[10] = 0                                   # no loading screen
     h[11] = 0                                   # black border
-    struct.pack_into("<HH", h, 12, 0xDE00, ORG)  # SP (the program sets its own), PC
+    struct.pack_into("<HH", h, 12, 0xDF00, ORG)  # SP (the program sets its own), PC
     for b in banks:
         h[18 + b] = 1
     h[134] = 0                                  # reset the Next registers

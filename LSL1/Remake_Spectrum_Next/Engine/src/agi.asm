@@ -569,7 +569,9 @@ agi_wait:
 
 ; a 60 Hz timer tick (AGI 845Ah): the sound, and every third one agi_tick
 agi_tick60:
-            call sound_tick60
+            ld a, (irq_mode)        ; (on the Next the interrupt plays the sound: sys.asm)
+            or a
+            call z, sound_tick60
             ld hl, tick60
             dec (hl)
             ret nz

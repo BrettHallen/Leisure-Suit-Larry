@@ -24,6 +24,28 @@ KEYS_MAX    EQU 16
 
 ; A = 0 in the cycle's wait, 1 in any other: until the next 60 Hz tick
 host_wait:
+            ld a, (irq_mode)        ; the interrupt counts the ticks (sys.asm)
+            or a
+            jp z, hw_by_frame
+hw_irq:
+            ld a, (irq_frame)       ; the screen and keys, once a tick
+            or a
+            jr z, hw_owing
+            xor a
+            ld (irq_frame), a
+            call dirty_show
+            call keys_scan
+hw_owing:
+            ld hl, irq_ticks
+            ld a, (hl)
+            or a
+            jr nz, hw_one
+            call idle
+            jr hw_irq
+hw_one:
+            dec (hl)
+            jp agi_tick60
+hw_by_frame:                        ; (without: the frames, for the test's model)
             ld a, (hw_owed)         ; (the ticks owed by the last frame)
             or a
             jp nz, hw_tick

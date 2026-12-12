@@ -32,7 +32,7 @@ FILL_PAGE   EQU 32                  ; the flood fill's seeds (x, y), a page at W
 FILL_STACK  EQU WINDOW
 FILL_END_H  EQU 0                   ; (the seeds end at 10000h)
 WINDOW      EQU $E000
-STACK_TOP   EQU $DE00
+STACK_TOP   EQU $DF00
 
 IDX_PAGE    EQU 16
 L2_BANK     EQU 9
@@ -58,6 +58,8 @@ F_AGIDATA   EQU 4               ; file 4: AGIDATA.OVL (8K, a page of its own)
 ; ------------------------------------------------------------------ the Next
 
 REG_SELECT  EQU $243B
+CTC0        EQU $183B           ; the CTC's channels 0 and 1 (the sound's timer)
+CTC1        EQU $193B
 LAYER2_PORT EQU $123B
 F_OPEN      EQU $9A
 F_CLOSE     EQU $9B

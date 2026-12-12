@@ -7,11 +7,107 @@
 
 ; A = NextReg A
 get_reg:
+            push af                 ; (with the interrupts off: the interrupt reads NextRegs too)
+            ld a, i                 ; P/V: they were on
+            di
             ld bc, REG_SELECT
+            jp pe, gr_on
+            pop af
             out (c), a
             inc b
             in a, (c)
             ret
+gr_on:
+            pop af
+            out (c), a
+            inc b
+            in a, (c)
+            ei
+            ret
+
+; ------------------------------------------------------------------ the interrupt
+;
+; The PC played the sound from its 60 Hz timer interrupt, whatever the game
+; was doing. So does the Next (Brett heard the music slow down while the
+; game was busy when it ran from the main loop). CTC channel 0 interrupts
+; every 256 * 64 clocks (about 1709 a second at 28 MHz); each period adds
+; its length in 65536ths of a 60 Hz tick (irq_step, by the video timing:
+; ov_save.asm s_sound sets it all up) to irq_acc, and each tick that
+; passes runs irq_tick. Channel 1 counts channel 0's periods, so those of
+; an interrupt that came late still count (as in the Lemmings remake).
+
+ctc_isr:
+            push af
+            push bc
+            push de
+            push hl
+            nextreg $C9, $01        ; acknowledge CTC 0, or it blocks the next one
+            ld bc, CTC1             ; the periods since the last interrupt, by channel 1's count
+            in a, (c)
+            ld hl, ctc1_last
+            ld b, (hl)
+            ld (hl), a
+            ld a, b
+            sub (hl)
+            jr z, ci_done
+            ld b, a
+ci_period:
+            ld de, (irq_step)
+            ld hl, (irq_acc)
+            add hl, de
+            ld (irq_acc), hl
+            jr nc, ci_next
+            push bc
+            call irq_tick
+            pop bc
+ci_next:
+            djnz ci_period
+ci_done:
+            pop hl
+            pop de
+            pop bc
+            pop af
+            ei
+            reti
+
+other_isr:
+            nextreg $C8, $FF
+            nextreg $C9, $FF
+            nextreg $CA, $FF
+            ei
+            reti
+
+; a 60 Hz tick: one more owed to the game (host_wait), the screen may be
+; shown, and the sound plays on (not while esxDOS has slots 0-3)
+irq_tick:
+            ld hl, irq_ticks
+            inc (hl)
+            jr nz, it_frame
+            dec (hl)                ; (at most 255 owed)
+it_frame:
+            ld a, 1
+            ld (irq_frame), a
+            ld a, (in_esx)
+            or a
+            ret nz
+            jp sound_tick60
+
+; the interrupts back on, if the Next uses them (A goes)
+irq_on:
+            ld a, (irq_mode)
+            or a
+            ret z
+            ei
+            ret
+
+irq_allow:  db 1                    ; (test/run_nex.py makes it 0: its model has no interrupts)
+irq_mode:   db 0                    ; 1: the CTC interrupt runs (the sound and the ticks)
+irq_ticks:  db 0                    ; ticks owed to the game
+irq_frame:  db 0                    ; a tick has passed: show the screen, read the keys
+in_esx:     db 0
+ctc1_last:  db 0
+irq_step:   dw 0
+irq_acc:    dw 0
 
 ; nothing to do until the next interrupt (the test's model moves its clock on to it)
 idle:
@@ -110,7 +206,10 @@ lf_done:
 ; given in IX too). Slots 0-3 get the ROM and bank 5 for it, then the
 ; overlay and the screen buffer back. Carry if it failed.
 esx_call:
+            di
             ld (esx_a), a
+            ld a, 1
+            ld (in_esx), a
             push hl
             pop ix
             nextreg $57, SAVE_PAGE
@@ -122,11 +221,25 @@ esx_call:
             rst $08
 esx_fn:     db 0
             ld (esx_a), a
+            push af
             ld a, (ov_cur)
             nextreg $50, a
             nextreg $51, BUF_PAGE + 1
             nextreg $52, BUF_PAGE + 2
             nextreg $53, BUF_PAGE + 3
+            xor a
+            ld (in_esx), a
+            ld a, (irq_mode)        ; the interrupts back on, if the Next uses them
+            or a
+            jr z, ec_done
+            push bc                 ; (BC: the bytes read or written)
+            ld bc, CTC1             ; (the periods while they were off: not made up)
+            in a, (c)
+            ld (ctc1_last), a
+            pop bc
+            ei
+ec_done:
+            pop af
             ld a, (esx_a)
             ret
 

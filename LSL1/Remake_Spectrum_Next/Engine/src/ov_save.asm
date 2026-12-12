@@ -103,7 +103,7 @@ si_next:
             ld a, (hl)
             inc hl
             or a
-            ret z
+            jr z, s_timer
             cp $F8
             jr c, si_reg
             push hl
@@ -118,6 +118,61 @@ si_reg:
             call ay_reg
             pop hl
             jr si_next
+; the 60 Hz timer for the sound (sys.asm ctc_isr): hardware IM2, CTC 0's
+; interrupt, channel 1 counting channel 0's periods (as the Lemmings remake)
+s_timer:
+            ld a, (irq_allow)
+            or a
+            ret z
+            ld a, $11               ; the clock follows the video timing (NextReg 11h bits 2-0)
+            call get_reg
+            and 7
+            add a, a
+            ld e, a
+            ld d, 0
+            ld hl, irq_steps
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            ld (irq_step), hl
+            ld a, vectors >> 8
+            ld i, a
+            im 2
+            nextreg $C0, $01        ; hardware IM2, the vectors at DF00h
+            nextreg $C4, $00        ; no ULA or line interrupt
+            nextreg $C5, $01        ; CTC channel 0 only
+            nextreg $C6, $00
+            nextreg $C8, $FF
+            nextreg $C9, $FF
+            nextreg $CA, $FF
+            ld bc, CTC0
+            ld a, $03               ; (reset)
+            out (c), a
+            out (c), a
+            ld a, $A7               ; interrupt on, timer, prescaler 256, time constant follows
+            out (c), a
+            ld a, 64
+            out (c), a
+            ld bc, CTC1             ; channel 1 counts channel 0's periods
+            ld a, $03
+            out (c), a
+            out (c), a
+            ld a, $45
+            out (c), a
+            xor a
+            out (c), a
+            in a, (c)
+            ld (ctc1_last), a
+            ld a, 1
+            ld (irq_mode), a
+            ei
+            ret
+; each CTC period (256 * 64 clocks) in 65536ths of a 60 Hz tick, by NextReg
+; 11h's video timing: 28, 28.57, 29.46, 30, 31, 32, 33, 27 MHz
+irq_steps:  dw 2301, 2255, 2187, 2147, 2078, 2013, 1952, 2386
+
 ay_start:   ; AY 2, then AY 1 (left selected): register, value (no register 0)
             db $FE, 7, $37, 8, 0, 9, 0, 10, 0
             db $FF, 7, $38, 8, 0, 9, 0, 10, 0, 0

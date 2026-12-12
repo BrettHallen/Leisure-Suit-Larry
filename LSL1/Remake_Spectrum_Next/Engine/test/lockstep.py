@@ -245,9 +245,11 @@ def patch_run_nex():
     def run(self, seconds=None, until=None):
         hooks = getattr(self, "hooks", {})
         m = self.m
+        end = None if seconds is None else self.t + int(seconds * run_nex.CPU_HZ)
         while True:
             try:
-                return plain(self, seconds, until)
+                left = None if end is None else max(0, end - self.t) / run_nex.CPU_HZ
+                return plain(self, left, until)
             except AssertionError as e:
                 pc = m.pc
                 if pc in hooks:

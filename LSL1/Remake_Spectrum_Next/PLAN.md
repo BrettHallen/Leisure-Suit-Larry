@@ -118,7 +118,7 @@ Everything is in 8K pages. An unexpanded Next has pages 0-95.
 
 | Pages | What |
 |---|---|
-| 4, 5, 0 | the program at 8000h-DFFFh (vectors at DF00h, stack below DE00h) |
+| 4, 5, 0 | the program at 8000h-DFFFh (the interrupt vectors at DF00h, the stack below them; the program may reach DE00h) |
 | 10-11, 14-15 | banks 5 and 7, left alone (esxDOS and NextZXOS) |
 | 16 | `INDEX.BIN` |
 | 18-27 | Layer 2 (320x256, bank 9) |
@@ -202,8 +202,19 @@ as the PC interpreter's `-t` does. So the game also sets up the Tandy's
 keys: the number keys walk Larry and + and - set the volume. Type 0 (a
 PC) is kept for the checks: then only voice 0 counts and nothing plays.
 
-The 60 Hz ticks come from the main loop (`host_wait`), not an interrupt,
-as before: while the Next is busy drawing a room the music waits.
+The 60 Hz ticks come from an interrupt, as the PC's did from its timer
+(Brett heard the music slow down during play when they came from the main
+loop, 2026-12-12). CTC channel 0 interrupts about 1709 times a second
+(hardware IM2, the vectors at DF00h); each period adds its length in
+65536ths of a 60 Hz tick, by the video timing (NextReg 11h), and channel 1
+counts the periods so a late interrupt loses none (the Lemmings remake's
+timer). Each tick plays the sound (`sound_tick60`) at once and adds one to
+`irq_ticks`; `host_wait` hands those ticks to the game (the clock, the keys,
+the cycle's wait), so a slow cycle catches up as on the PC. Not while
+esxDOS has slots 0-3 (`in_esx`). The checks' model has no interrupts
+(`irq_allow` 0: the ticks come from `host_wait` as before), but
+`run_nex.py`'s `irq_hz` can run `irq_tick` 60 times a model second at
+whatever point the program is at.
 
 ## 6. How we check it
 

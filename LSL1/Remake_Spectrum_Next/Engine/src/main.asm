@@ -849,7 +849,10 @@ font:       ds 1024                 ; letters 0-127, 8 bytes each
 code_end:
 
             org $DF00
-vectors:    ds 32                   ; (the interrupts' table, for later)
+vectors:    dw other_isr, other_isr, other_isr, ctc_isr     ; hardware IM2: line, UART 0 Rx, UART 1 Rx, CTC 0
+            dw other_isr, other_isr, other_isr, other_isr   ; CTC 1-4
+            dw other_isr, other_isr, other_isr, other_isr   ; CTC 5-7, ULA
+            dw other_isr, other_isr, other_isr, other_isr   ; UART 0 Tx, UART 1 Tx, (spare)
 vectors_end:
 
             end start

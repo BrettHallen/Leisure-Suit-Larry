@@ -51,6 +51,7 @@ sound_load:
             ld (hl), a
             ret
 sl_missing:
+            call irq_on
             ld a, (sl_num)
             ld b, a
             ld a, E_SOUND
@@ -61,6 +62,9 @@ sound_stop:
             ld a, (snd_playing)
             or a
             ret z
+            di                      ; (the interrupt plays it: not while it changes)
+            call snd_stop_now
+            jp irq_on
 ; AGI 7FFAh
 snd_stop_now:
             ld a, (agi_machine)     ; (a PC: the speaker, not copied)
@@ -85,6 +89,7 @@ sound_start:
             ld a, c
             ld (sl_flag), a
             call sound_stop
+            di                      ; (the interrupt plays it: not while it changes)
             ld a, (sl_flag)
             ld (snd_flag), a
             call flag_reset
@@ -140,7 +145,7 @@ ss_voices:
             ld (snd_left), a
             ld a, 1
             ld (snd_playing), a
-            ret
+            jp irq_on
 
 ; AGI 7F55h: a 60 Hz tick of the sound playing
 sound_tick60:
